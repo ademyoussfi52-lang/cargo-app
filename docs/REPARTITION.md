@@ -1,6 +1,6 @@
 # Répartition du travail — CarGo
 
-3 comptes GitHub : **A = Adem** (lead), **B = Mouhamed Ali**, **C = Hedi & Youssef** (compte partagé).
+3 comptes GitHub : **A = Adem**, **B = Mouhamed Ali**, **C = Hedi & Youssef** (compte partagé).
 Chaque dev possède un module complet (écrans Flutter + fonctions serveur + tests) → peu de conflits.
 
 ## Étape 0 — Mise en place (tous, jour 1)
