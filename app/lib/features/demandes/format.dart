@@ -15,3 +15,14 @@ String initiales(String nom) {
   final parts = nom.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
   return parts.take(2).map((p) => p[0].toUpperCase()).join();
 }
+
+/// « à l'instant », « il y a 5 min », « il y a 2 h », sinon « 01/12 ».
+String depuis(DateTime date, {DateTime? maintenant}) {
+  final ecart = (maintenant ?? DateTime.now()).difference(date);
+  if (ecart.inMinutes < 1) return "à l'instant";
+  if (ecart.inMinutes < 60) return 'il y a ${ecart.inMinutes} min';
+  if (ecart.inHours < 24) return 'il y a ${ecart.inHours} h';
+  final j = date.day.toString().padLeft(2, '0');
+  final m = date.month.toString().padLeft(2, '0');
+  return '$j/$m';
+}
