@@ -11,9 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { flutter-version: 3.47.9, channel: stable, cache: true }
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib test || echo "::warning::Code non formaté (dart format)"
+      - run: dart format --output=none --set-exit-if-changed lib test || echo "::warning::Code non formatÃ© (dart format)"
       - run: flutter analyze
       - run: flutter test
 
