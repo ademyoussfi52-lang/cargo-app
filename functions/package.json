@@ -9,7 +9,13 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "serve": "npm run build && firebase emulators:start --only functions",
-    "deploy": "firebase deploy --only functions"
+    "deploy": "firebase deploy --only functions",
+    "indexes": "tsx scripts/indexes.ts",
+    "seed": "tsx scripts/seed.ts",
+    "emulateurs": "npm run build && firebase emulators:start --project demo-cargo --only auth,functions",
+    "mongo-local": "tsx scripts/mongo-local.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "emulateurs:tout": "npm run build && firebase emulators:start --project demo-cargo"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
@@ -17,6 +23,8 @@
     "mongodb": "^7.9.1"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^11.4.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }

@@ -25,6 +25,12 @@ Application de covoiturage (projet SUP'COM 2026/2027, module Développement d'ap
 4. Jamais de `git push --force` sur `main`. Jamais de commit direct sur `main`.
 5. Après chaque merge sur main, **tout le monde** fait `git pull --rebase origin main` (script `scripts/sync.ps1`).
 
+## Dev local
+Backend complet en local : `npm --prefix functions run mongo-local` + `npm --prefix functions run emulateurs`, test de bout en bout `npm --prefix functions run smoke`. App : `flutter run --dart-define=EMULATEURS=true`. Toute nouvelle fonction backend doit être ajoutée à `functions/scripts/smoke.ts`.
+
+## Tâches
+Les tâches sont des issues GitHub (labels `dev-A Adem`, `dev-B Mouhamed Ali`, `dev-C Hedi-Youssef`, jalons Étape 0 à 4). Mentionner `Closes #<n>` dans la PR.
+
 ## Vérifications avant chaque push
 ```
 cd app && flutter analyze && flutter test

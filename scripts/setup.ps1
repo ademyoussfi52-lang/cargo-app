@@ -16,11 +16,14 @@ Write-Host "== App Flutter ==" -ForegroundColor Green
 Push-Location "$root\app"; flutter pub get; flutter analyze; flutter test; Pop-Location
 
 Write-Host "== Cloud Functions ==" -ForegroundColor Green
-Push-Location "$root\functions"; npm ci; npm run build; Pop-Location
+Push-Location "$root\functions"
+npm ci; npm run build
+if (-not (Test-Path .secret.local)) { Copy-Item .secret.local.example .secret.local }  # MongoDB local par défaut
+Pop-Location
 
 Write-Host ""
 Write-Host "Étapes manuelles :" -ForegroundColor Yellow
-Write-Host " 1. firebase login"
+Write-Host " 1. firebase login  (seulement pour déployer ; le dev local n'en a pas besoin)"
 Write-Host " 2. (MCP MongoDB) setx MDB_MCP_CONNECTION_STRING ""<lien Atlas en lecture seule>"" puis redémarrer le terminal"
 Write-Host " 3. Ouvrir le dossier dans VS Code, lancer Claude Code et accepter les serveurs MCP du projet (/mcp)"
 Write-Host "OK - poste prêt." -ForegroundColor Green
