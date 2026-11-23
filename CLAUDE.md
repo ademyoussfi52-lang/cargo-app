@@ -11,7 +11,7 @@ Application de covoiturage (projet SUP'COM 2026/2027, module Développement d'ap
 ## Qui fait quoi (ne modifie pas les modules des autres sans PR)
 | Dev | Dossiers app | Fichiers functions |
 |-----|--------------|--------------------|
-| **A — Adem** (lead) | `lib/features/auth`, `lib/features/profil` | `src/users.ts` |
+| **A — Adem** | `lib/features/auth`, `lib/features/profil` | `src/users.ts` |
 | **B — Mouhamed Ali** | `lib/features/trajets` | `src/trajets.ts` |
 | **C — Hedi & Youssef** | `lib/features/demandes`, `lib/features/avis` | `src/demandes.ts`, `src/avis.ts`, `src/notifications.ts` |
 

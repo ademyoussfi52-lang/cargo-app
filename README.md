@@ -2,7 +2,7 @@
 
 Application mobile de covoiturage — projet SUP'COM 2026/2027 (Développement d'applications mobiles).
 
-**Équipe** : Adem (lead) · Mouhamed Ali · Hedi & Youssef
+**Équipe** : Adem · Mouhamed Ali · Hedi & Youssef — travail en équipe, à égalité.
 
 | Couche | Techno |
 |--------|--------|
