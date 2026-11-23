@@ -22,8 +22,9 @@ Application de covoiturage (projet SUP'COM 2026/2027, module Développement d'ap
 1. Avant de commencer : `git switch main && git pull --rebase origin main`, puis `git switch -c feat/<module>/<description>`.
 2. Commits petits, format Conventional Commits en français : `feat(trajets): ajouter la carte de recherche`.
 3. À la fin de chaque tâche : `git pull --rebase origin main`, vérifier (voir ci-dessous), `git push -u origin <branche>`, ouvrir une PR (`gh pr create`).
-4. Jamais de `git push --force` sur `main`. Jamais de commit direct sur `main`.
-5. Après chaque merge sur main, **tout le monde** fait `git pull --rebase origin main` (script `scripts/sync.ps1`).
+4. Ne jamais ajouter de ligne `Co-Authored-By: Claude` ni de mention « Generated with Claude Code » dans les commits et les PR.
+5. Jamais de `git push --force` sur `main`. Jamais de commit direct sur `main`.
+6. Après chaque merge sur main, **tout le monde** fait `git pull --rebase origin main` (script `scripts/sync.ps1`).
 
 ## Dev local
 Backend complet en local : `npm --prefix functions run mongo-local` + `npm --prefix functions run emulateurs`, test de bout en bout `npm --prefix functions run smoke`. App : `flutter run --dart-define=EMULATEURS=true`. Toute nouvelle fonction backend doit être ajoutée à `functions/scripts/smoke.ts`.
