@@ -1,0 +1,59 @@
+// Accès au backend : Cloud Functions « callable » (Firebase) qui parlent à MongoDB.
+// L'utilisateur connecté (Firebase Auth) est transmis automatiquement.
+// FICHIER PARTAGÉ — ajoutez une méthode par fonction backend, dans votre section.
+import 'package:cloud_functions/cloud_functions.dart';
+
+import '../../models/models.dart';
+
+class Backend {
+  Backend._();
+  static final Backend instance = Backend._();
+
+  final _fn = FirebaseFunctions.instanceFor(region: 'europe-west1');
+
+  Future<dynamic> _call(String name, [Map<String, dynamic>? data]) async {
+    final res = await _fn.httpsCallable(name).call<dynamic>(data);
+    return res.data;
+  }
+
+  // ---------- Dev A · Auth / Profil / Vérification (functions/src/users.ts)
+  Future<Utilisateur> monProfil() async =>
+      Utilisateur.fromJson(Map<String, dynamic>.from(await _call('monProfil') as Map));
+  Future<void> creerProfil({required String nom, required String prenom, required String telephone}) =>
+      _call('creerProfil', {'nom': nom, 'prenom': prenom, 'telephone': telephone});
+  Future<void> soumettreDocuments(Map<String, String> cheminsStorage) =>
+      _call('soumettreDocuments', {'documents': cheminsStorage});
+
+  // ---------- Dev B · Trajets (functions/src/trajets.ts)
+  Future<List<Trajet>> listerOffres() async => _trajets(await _call('listerOffres'));
+  Future<List<Trajet>> rechercherTrajets(Lieu depart, Lieu arrivee) async =>
+      _trajets(await _call('rechercherTrajets', {'depart': depart.toJson(), 'arrivee': arrivee.toJson()}));
+  Future<String> publierTrajet({
+    required Lieu depart,
+    required Lieu arrivee,
+    required DateTime dateHeure,
+    required int places,
+    required double prix,
+  }) async =>
+      (await _call('publierTrajet', {
+        'depart': depart.toJson(),
+        'arrivee': arrivee.toJson(),
+        'dateHeure': dateHeure.toIso8601String(),
+        'places': places,
+        'prix': prix,
+      }) as Map)['id'] as String;
+
+  // ---------- Dev C · Demandes / Avis / Notifications (functions/src/demandes.ts, avis.ts)
+  Future<String> creerDemande(String trajetId, ModePaiement mode) async =>
+      (await _call('creerDemande', {'trajetId': trajetId, 'modePaiement': mode.toJson()}) as Map)['id'] as String;
+  Future<List<Demande>> demandesRecues() async => [
+        for (final d in (await _call('demandesRecues') as List)) Demande.fromJson(Map<String, dynamic>.from(d as Map)),
+      ];
+  Future<void> accepterDemande(String demandeId) => _call('accepterDemande', {'demandeId': demandeId});
+  Future<void> refuserDemande(String demandeId) => _call('refuserDemande', {'demandeId': demandeId});
+  Future<void> creerAvis(String trajetId, int note, String commentaire) =>
+      _call('creerAvis', {'trajetId': trajetId, 'note': note, 'commentaire': commentaire});
+
+  List<Trajet> _trajets(dynamic raw) =>
+      [for (final t in raw as List) Trajet.fromJson(Map<String, dynamic>.from(t as Map))];
+}
