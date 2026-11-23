@@ -21,7 +21,12 @@ class CargoColors {
 class CargoTheme {
   /// Titres : Unbounded · Texte : Geist (Google Fonts).
   static TextStyle display(double size, {Color color = CargoColors.text}) =>
-      GoogleFonts.getFont('Unbounded', fontSize: size, fontWeight: FontWeight.w700, color: color);
+      GoogleFonts.getFont(
+        'Unbounded',
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        color: color,
+      );
 
   static ThemeData get dark {
     final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);

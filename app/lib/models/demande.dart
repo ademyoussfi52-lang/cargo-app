@@ -20,12 +20,15 @@ class Demande {
   final ModePaiement modePaiement;
 
   factory Demande.fromJson(Map<String, dynamic> j) => Demande(
-        id: j['id'] as String,
-        trajetId: j['trajetId'] as String,
-        passagerId: j['passagerId'] as String,
-        passagerNom: (j['passagerNom'] ?? '') as String,
-        date: DateTime.parse(j['date'] as String),
-        statut: enumFromJson(StatutDemande.values, j['statut'] as String),
-        modePaiement: enumFromJson(ModePaiement.values, j['modePaiement'] as String),
-      );
+    id: j['id'] as String,
+    trajetId: j['trajetId'] as String,
+    passagerId: j['passagerId'] as String,
+    passagerNom: (j['passagerNom'] ?? '') as String,
+    date: DateTime.parse(j['date'] as String),
+    statut: enumFromJson(StatutDemande.values, j['statut'] as String),
+    modePaiement: enumFromJson(
+      ModePaiement.values,
+      j['modePaiement'] as String,
+    ),
+  );
 }

@@ -16,11 +16,11 @@ class Avis {
   final DateTime date;
 
   factory Avis.fromJson(Map<String, dynamic> j) => Avis(
-        id: j['id'] as String,
-        passagerId: j['passagerId'] as String,
-        trajetId: j['trajetId'] as String,
-        note: (j['note'] as num).toInt(),
-        commentaire: (j['commentaire'] ?? '') as String,
-        date: DateTime.parse(j['date'] as String),
-      );
+    id: j['id'] as String,
+    passagerId: j['passagerId'] as String,
+    trajetId: j['trajetId'] as String,
+    note: (j['note'] as num).toInt(),
+    commentaire: (j['commentaire'] ?? '') as String,
+    date: DateTime.parse(j['date'] as String),
+  );
 }
