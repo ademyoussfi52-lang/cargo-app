@@ -16,9 +16,10 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
 import 'itineraire.dart';
+import 'mode_app.dart';
 import 'recherche_lieu.dart';
 
-enum ModeAccueil { chercher, publier }
+export 'mode_app.dart' show ModeAccueil, modeApp;
 
 const _centreTunis = LatLng(36.8400, 10.2000);
 
@@ -33,6 +34,7 @@ class AccueilPage extends StatefulWidget {
     this.verifierIdentite = exigerVerification,
     this.chargerItineraire = itineraireOsrm,
     this.chercherLieux = lieuxPhoton,
+    this.mode,
   });
 
   /// `false` dans les tests : pas de tuiles OpenStreetMap à télécharger.
@@ -46,6 +48,9 @@ class AccueilPage extends StatefulWidget {
 
   /// Recherche de lieux par leur nom pendant la frappe. Injectable pour les tests.
   final ChercheurLieux chercherLieux;
+
+  /// Chercher / Publier, partagé avec la barre du bas et le Profil (par défaut : [modeApp]).
+  final ValueNotifier<ModeAccueil>? mode;
 
   @override
   State<AccueilPage> createState() => _AccueilPageState();
@@ -69,7 +74,8 @@ class _AccueilPageState extends State<AccueilPage> {
   /// Numéro de la dernière recherche : une réponse plus ancienne est ignorée.
   int _demandeRecherche = 0;
 
-  ModeAccueil _mode = ModeAccueil.chercher;
+  ValueNotifier<ModeAccueil> get _modePartage => widget.mode ?? modeApp;
+  ModeAccueil get _mode => _modePartage.value;
   Lieu? _depart;
   Lieu? _arrivee;
   DateTime _dateHeure = _prochaineHeure();
@@ -91,10 +97,24 @@ class _AccueilPageState extends State<AccueilPage> {
     super.initState();
     _focusDepart.addListener(() => _focusChange(depart: true));
     _focusArrivee.addListener(() => _focusChange(depart: false));
+    _modePartage.addListener(_modeChange);
   }
 
   @override
+  void didUpdateWidget(AccueilPage ancien) {
+    super.didUpdateWidget(ancien);
+    final avant = ancien.mode ?? modeApp;
+    if (avant != _modePartage) {
+      avant.removeListener(_modeChange);
+      _modePartage.addListener(_modeChange);
+    }
+  }
+
+  void _modeChange() => setState(() {});
+
+  @override
   void dispose() {
+    _modePartage.removeListener(_modeChange);
     _attenteFrappe?.cancel();
     _prix.dispose();
     _texteDepart.dispose();
@@ -414,7 +434,8 @@ class _AccueilPageState extends State<AccueilPage> {
         ],
         selected: {_mode},
         showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _mode = s.first),
+        // La barre du bas et le Profil suivent ce choix (voir mode_app.dart).
+        onSelectionChanged: (s) => _modePartage.value = s.first,
         style: SegmentedButton.styleFrom(
           selectedBackgroundColor: CargoColors.go,
           selectedForegroundColor: CargoColors.goDark,

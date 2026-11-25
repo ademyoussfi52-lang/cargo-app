@@ -25,11 +25,13 @@ const lieuCarte = Lieu(adresse: 'Rue de Marseille, Tunis', latitude: 36.80, long
 /// [verifie] : réponse simulée de la garde « identité vérifiée » avant de publier.
 /// [itineraire] : faux service d'itinéraire (par défaut : aucune route trouvée).
 /// [recherche] : faux service de recherche d'adresse (par défaut : aucun résultat).
+/// [mode] : mode Chercher / Publier partagé avec la barre du bas (par défaut : un neuf, en Chercher).
 Future<void> monterAccueil(
   WidgetTester tester, {
   bool verifie = true,
   ChargeurItineraire? itineraire,
   ChercheurLieux? recherche,
+  ValueNotifier<ModeAccueil>? mode,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -43,6 +45,7 @@ Future<void> monterAccueil(
         verifierIdentite: (_) async => verifie,
         chargerItineraire: itineraire ?? (_, _) async => null,
         chercherLieux: recherche ?? (_) async => const [],
+        mode: mode ?? ValueNotifier(ModeAccueil.chercher),
       ),
     ),
     GoRoute(path: Routes.offres, builder: (_, s) => Text('Offres ${s.uri.queryParameters['filtre']}')),
@@ -122,6 +125,29 @@ void main() {
     await toucher(tester, find.text('Chercher un trajet'));
 
     expect(find.text('Offres monTrajet'), findsOneWidget);
+  });
+
+  testWidgets('Chercher / Publier est partagé avec la barre du bas', (tester) async {
+    final mode = ValueNotifier(ModeAccueil.chercher);
+    await monterAccueil(tester, mode: mode);
+
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    expect(mode.value, ModeAccueil.publier);
+
+    await tester.tap(find.text('Chercher'));
+    await tester.pumpAndSettle();
+    expect(mode.value, ModeAccueil.chercher);
+  });
+
+  testWidgets("L'Accueil suit le mode partagé (ex. retour sur l'onglet)", (tester) async {
+    final mode = ValueNotifier(ModeAccueil.publier);
+    await monterAccueil(tester, mode: mode);
+    expect(find.text('Proposez un trajet'), findsOneWidget);
+
+    mode.value = ModeAccueil.chercher;
+    await tester.pumpAndSettle();
+    expect(find.text('Où allez-vous ?'), findsOneWidget);
   });
 
   testWidgets('Pas de bouton rond « Inverser » sur les champs', (tester) async {

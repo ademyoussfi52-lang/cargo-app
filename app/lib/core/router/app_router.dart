@@ -1,4 +1,4 @@
-// Navigation (go_router). Barre d'onglets : Accueil · Offres · Demandes · Profil.
+// Navigation (go_router). Barre d'onglets selon le mode : Accueil · Offres/Demandes · Profil.
 // FICHIER PARTAGÉ — pour ajouter une route, PR dédiée (petite) et prévenir l'équipe.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +11,7 @@ import '../../features/profil/profil_conducteur_page.dart';
 import '../../features/profil/profil_page.dart';
 import '../../features/profil/verification_page.dart';
 import '../../features/trajets/accueil_page.dart';
+import '../../features/trajets/barre_onglets.dart';
 import '../../features/trajets/carte_page.dart';
 import '../../features/trajets/offres_page.dart';
 
@@ -80,7 +81,15 @@ final appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: Routes.profil, builder: (_, _) => const ProfilPage()),
+            GoRoute(
+              path: Routes.profil,
+              // Mode Chercher (passager) : pas de note ni d'avis (Dev B).
+              builder: (_, _) => ValueListenableBuilder(
+                valueListenable: modeApp,
+                builder: (_, mode, _) =>
+                    ProfilPage(infosConducteur: mode == ModeAccueil.publier),
+              ),
+            ),
           ],
         ),
       ],
@@ -96,25 +105,12 @@ class _TabsScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
+      // Onglets selon le mode de l'Accueil (Dev B, features/trajets/barre_onglets.dart) :
+      // Chercher → Accueil · Offres · Profil ; Publier → Accueil · Demandes · Profil.
+      bottomNavigationBar: BarreOnglets(
+        indexActif: shell.currentIndex,
+        onChoisir: (i) =>
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'Accueil',
-          ),
-          NavigationDestination(icon: Icon(Icons.list_alt), label: 'Offres'),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            label: 'Demandes',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            label: 'Profil',
-          ),
-        ],
       ),
     );
   }
