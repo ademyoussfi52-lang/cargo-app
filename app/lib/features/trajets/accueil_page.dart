@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
+import 'itineraire.dart';
 
 enum ModeAccueil { chercher, publier }
 
@@ -27,13 +28,21 @@ const lieuxDemo = [
 const _centreTunis = LatLng(36.8400, 10.2000);
 
 class AccueilPage extends StatefulWidget {
-  const AccueilPage({super.key, this.afficherCarte = true, this.verifierIdentite = exigerVerification});
+  const AccueilPage({
+    super.key,
+    this.afficherCarte = true,
+    this.verifierIdentite = exigerVerification,
+    this.chargerItineraire = itineraireOsrm,
+  });
 
   /// `false` dans les tests : pas de tuiles OpenStreetMap à télécharger.
   final bool afficherCarte;
 
   /// Garde « identité vérifiée » avant de publier (module profil, Dev A). Injectable pour les tests.
   final VerifierIdentite verifierIdentite;
+
+  /// Calcul de la route réelle entre départ et arrivée. Injectable pour les tests.
+  final ChargeurItineraire chargerItineraire;
 
   @override
   State<AccueilPage> createState() => _AccueilPageState();
@@ -48,6 +57,12 @@ class _AccueilPageState extends State<AccueilPage> {
   Lieu? _arrivee;
   DateTime _dateHeure = _prochaineHeure();
   int _places = 3;
+
+  Itineraire? _itineraire;
+  bool _calculItineraire = false;
+
+  /// Numéro de la dernière demande : une réponse plus ancienne est ignorée.
+  int _demandeItineraire = 0;
 
   static DateTime _prochaineHeure() {
     final n = DateTime.now().add(const Duration(hours: 1));
@@ -72,26 +87,44 @@ class _AccueilPageState extends State<AccueilPage> {
     if (!mounted || choix == null) return;
     var lieu = choix;
     if (identical(choix, _ChoixLieuSheet.surLaCarte)) {
-      final l = await context.push<Lieu>(Routes.carte);
+      final l = await context.push<Lieu>(depart ? Routes.carte : '${Routes.carte}?pour=arrivee');
       if (!mounted || l == null) return;
       lieu = l;
     }
     setState(() => depart ? _depart = lieu : _arrivee = lieu);
     _cadrerCarte();
+    _calculerItineraire();
   }
 
-  void _inverser() {
+  /// Calcule la route réelle dès que départ et arrivée sont connus.
+  Future<void> _calculerItineraire() async {
+    final depart = _depart, arrivee = _arrivee;
+    final demande = ++_demandeItineraire;
+    final complet = depart != null && arrivee != null;
     setState(() {
-      final d = _depart;
-      _depart = _arrivee;
-      _arrivee = d;
+      _itineraire = null;
+      _calculItineraire = complet;
     });
+    if (!complet) return;
+
+    Itineraire? resultat;
+    try {
+      resultat = await widget.chargerItineraire(depart, arrivee);
+    } catch (_) {
+      resultat = null;
+    }
+    if (!mounted || demande != _demandeItineraire) return;
+    setState(() {
+      _itineraire = resultat;
+      _calculItineraire = false;
+    });
+    _cadrerCarte();
   }
 
   void _cadrerCarte() {
     if (!widget.afficherCarte) return;
-    final points = [_depart, _arrivee].whereType<Lieu>().map(_latLng).toList();
-    if (points.length == 2) {
+    final points = _itineraire?.points ?? [_depart, _arrivee].whereType<Lieu>().map(_latLng).toList();
+    if (points.length >= 2) {
       _carte.fitCamera(CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
         padding: const EdgeInsets.fromLTRB(48, 96, 48, 420),
@@ -183,16 +216,36 @@ class _AccueilPageState extends State<AccueilPage> {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'tn.supcom.cargo.cargo',
         ),
-        if (_depart != null && _arrivee != null)
-          PolylineLayer(polylines: [
-            Polyline(points: [_latLng(_depart!), _latLng(_arrivee!)], color: CargoColors.go, strokeWidth: 4),
-          ]),
+        if (_depart != null && _arrivee != null) PolylineLayer(polylines: [_trace()]),
         MarkerLayer(markers: [
           if (_depart != null) _repere(_depart!, CargoColors.go),
           if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
         ]),
         const SimpleAttributionWidget(source: Text('OpenStreetMap')),
       ],
+    );
+  }
+
+  /// Route réelle (trait plein bordé, comme une appli GPS) ; sinon, pointillés à vol d'oiseau
+  /// pendant le calcul ou si aucune route n'est disponible.
+  Polyline _trace() {
+    final it = _itineraire;
+    if (it != null) {
+      return Polyline(
+        points: it.points,
+        color: CargoColors.go,
+        strokeWidth: 6,
+        borderColor: CargoColors.goDark,
+        borderStrokeWidth: 2,
+        strokeCap: StrokeCap.round,
+        strokeJoin: StrokeJoin.round,
+      );
+    }
+    return Polyline(
+      points: [_latLng(_depart!), _latLng(_arrivee!)],
+      color: CargoColors.go.withValues(alpha: 0.7),
+      strokeWidth: 4,
+      pattern: const StrokePattern.dotted(),
     );
   }
 
@@ -233,37 +286,29 @@ class _AccueilPageState extends State<AccueilPage> {
         ),
       ),
       const SizedBox(height: 20),
-      Stack(children: [
-        Column(children: [
-          _ChampLieu(
-            key: const Key('champ-depart'),
-            label: 'Départ',
-            lieu: _depart,
-            couleur: CargoColors.go,
-            onTap: () => _choisirLieu(depart: true),
-          ),
-          const SizedBox(height: 10),
-          _ChampLieu(
-            key: const Key('champ-arrivee'),
-            label: 'Arrivée',
-            lieu: _arrivee,
-            couleur: CargoColors.blue,
-            onTap: () => _choisirLieu(depart: false),
-          ),
-        ]),
-        Positioned(
-          right: 44,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: IconButton.filledTonal(
-              tooltip: 'Inverser',
-              onPressed: _inverser,
-              icon: const Icon(Icons.swap_vert),
-            ),
-          ),
+      _ChampLieu(
+        key: const Key('champ-depart'),
+        label: 'Départ',
+        lieu: _depart,
+        couleur: CargoColors.go,
+        onTap: () => _choisirLieu(depart: true),
+      ),
+      const SizedBox(height: 10),
+      _ChampLieu(
+        key: const Key('champ-arrivee'),
+        label: 'Arrivée',
+        lieu: _arrivee,
+        couleur: CargoColors.blue,
+        onTap: () => _choisirLieu(depart: false),
+      ),
+      if (_depart != null && _arrivee != null) ...[
+        const SizedBox(height: 10),
+        _ResumeItineraire(
+          key: const Key('resume-itineraire'),
+          enCours: _calculItineraire,
+          itineraire: _itineraire,
         ),
-      ]),
+      ],
       const SizedBox(height: 10),
       _Tuile(
         icone: Icons.schedule,
@@ -337,6 +382,56 @@ String _formatDateHeure(DateTime d) {
           ? 'Demain'
           : '${deux(d.day)}/${deux(d.month)}';
   return '$jour · ${deux(d.hour)}:${deux(d.minute)}';
+}
+
+/// Distance et durée par la route, ou état du calcul.
+class _ResumeItineraire extends StatelessWidget {
+  const _ResumeItineraire({super.key, required this.enCours, required this.itineraire});
+  final bool enCours;
+  final Itineraire? itineraire;
+
+  @override
+  Widget build(BuildContext context) {
+    final it = enCours ? null : itineraire;
+    final Widget icone;
+    final String texte;
+    if (enCours) {
+      icone = const SizedBox.square(
+        dimension: 16,
+        child: CircularProgressIndicator(strokeWidth: 2, color: CargoColors.go),
+      );
+      texte = "Calcul de l'itinéraire…";
+    } else if (it != null) {
+      icone = const Icon(Icons.directions_car, color: CargoColors.go, size: 20);
+      texte = it.resume;
+    } else {
+      icone = const Icon(Icons.info_outline, color: CargoColors.muted, size: 20);
+      texte = "Itinéraire routier indisponible — tracé à vol d'oiseau";
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: CargoColors.surface2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: it != null ? CargoColors.go.withValues(alpha: 0.4) : CargoColors.line),
+      ),
+      child: Row(children: [
+        icone,
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            texte,
+            style: TextStyle(
+              color: it != null ? CargoColors.text : CargoColors.muted,
+              fontSize: 15,
+              fontWeight: it != null ? FontWeight.w600 : null,
+            ),
+          ),
+        ),
+        if (it != null) const Text('par la route', style: TextStyle(color: CargoColors.muted, fontSize: 12)),
+      ]),
+    );
+  }
 }
 
 /// Champ « Départ » / « Arrivée » : ouvre le choix du lieu.

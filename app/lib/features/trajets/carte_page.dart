@@ -3,8 +3,9 @@
 // Renvoie le Lieu choisi à l'écran appelant :
 //   final lieu = await context.push<Lieu>(Routes.carte);                  // départ
 //   final lieu = await context.push<Lieu>('${Routes.carte}?pour=arrivee'); // arrivée
-// Étape 1 : l'adresse est la position (latitude, longitude).
-// Étape 3 : adresse réelle (géocodage inverse) + position GPS de l'utilisateur.
+// Le nom réel du lieu (rue, quartier…) est cherché sur OpenStreetMap (Nominatim) ;
+// sans réponse (hors ligne), repli sur la position (latitude, longitude).
+// Étape 3 : position GPS de l'utilisateur.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,17 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
+import 'adresse.dart';
 
 const _centreTunis = LatLng(36.8400, 10.2000);
 
 class CartePage extends StatefulWidget {
-  const CartePage({super.key, this.pourArrivee, this.afficherTuiles = true});
+  const CartePage({
+    super.key,
+    this.pourArrivee,
+    this.afficherTuiles = true,
+    this.chercherAdresse = adresseNominatim,
+  });
 
   /// Repère d'arrivée (bleu) ou de départ (vert).
   /// Si `null`, lu dans l'adresse de la page : `?pour=arrivee`.
@@ -26,23 +33,51 @@ class CartePage extends StatefulWidget {
   /// `false` dans les tests : pas de tuiles OpenStreetMap à télécharger.
   final bool afficherTuiles;
 
+  /// Nom réel d'un point (géocodage inverse). Injectable pour les tests.
+  final ChercheurAdresse chercherAdresse;
+
   @override
   State<CartePage> createState() => _CartePageState();
 }
 
 class _CartePageState extends State<CartePage> {
   LatLng? _point;
+  String? _nom;
+  bool _recherche = false;
+
+  /// Numéro du dernier point touché : une réponse plus ancienne est ignorée.
+  int _demande = 0;
 
   bool get _arrivee =>
       widget.pourArrivee ??
       GoRouterState.of(context).uri.queryParameters['pour'] == 'arrivee';
 
+  Future<void> _poser(LatLng p) async {
+    final demande = ++_demande;
+    setState(() {
+      _point = p;
+      _nom = null;
+      _recherche = true;
+    });
+    String? nom;
+    try {
+      nom = await widget.chercherAdresse(p);
+    } catch (_) {
+      nom = null;
+    }
+    if (!mounted || demande != _demande) return;
+    setState(() {
+      _nom = nom;
+      _recherche = false;
+    });
+  }
+
   void _valider() {
     final p = _point;
-    if (p == null) return;
+    if (p == null || _recherche) return;
     context.pop(
       Lieu(
-        adresse: adresseDuPoint(p),
+        adresse: _nom ?? adresseDuPoint(p),
         latitude: p.latitude,
         longitude: p.longitude,
       ),
@@ -62,7 +97,7 @@ class _CartePageState extends State<CartePage> {
               options: MapOptions(
                 initialCenter: _centreTunis,
                 initialZoom: 12,
-                onTap: (_, p) => setState(() => _point = p),
+                onTap: (_, p) => _poser(p),
               ),
               children: [
                 if (widget.afficherTuiles)
@@ -154,22 +189,42 @@ class _CartePageState extends State<CartePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      point == null
-                          ? 'Touchez la carte pour placer le repère.'
-                          : adresseDuPoint(point),
-                      key: const Key('position-choisie'),
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: point == null
-                            ? CargoColors.muted
-                            : CargoColors.text,
-                      ),
+                    Row(
+                      children: [
+                        if (_recherche) ...[
+                          const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: CargoColors.go,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Text(
+                            point == null
+                                ? 'Touchez la carte pour placer le repère.'
+                                : _recherche
+                                ? "Recherche de l'adresse…"
+                                : _nom ?? adresseDuPoint(point),
+                            key: const Key('position-choisie'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: point == null || _recherche
+                                  ? CargoColors.muted
+                                  : CargoColors.text,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     CargoButton(
                       label: 'Valider ce point',
-                      onPressed: point == null ? null : _valider,
+                      onPressed: point == null || _recherche ? null : _valider,
                     ),
                   ],
                 ),
@@ -182,6 +237,6 @@ class _CartePageState extends State<CartePage> {
   }
 }
 
-/// Texte affiché pour un point (étape 1, en attendant le géocodage inverse).
+/// Texte de repli quand le nom du lieu est introuvable (hors ligne, mer…).
 String adresseDuPoint(LatLng p) =>
     'Point sur la carte (${p.latitude.toStringAsFixed(4)}, ${p.longitude.toStringAsFixed(4)})';
