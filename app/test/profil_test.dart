@@ -48,7 +48,13 @@ Widget _app(Widget page) {
       ),
       GoRoute(
         path: '/verification',
-        builder: (_, _) => const Scaffold(body: Text('VERIFICATION')),
+        // Simule l'écran de vérification : « VERIFICATION » = documents envoyés → pop(true)
+        builder: (ctx, _) => Scaffold(
+          body: TextButton(
+            onPressed: () => ctx.pop(true),
+            child: const Text('VERIFICATION'),
+          ),
+        ),
       ),
     ],
   );
@@ -57,6 +63,34 @@ Widget _app(Widget page) {
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  testWidgets(
+    'après une vérification réussie, le profil se recharge (badge, plus de bouton)',
+    (t) async {
+      var appels = 0;
+      await t.pumpWidget(
+        _app(
+          ProfilPage(
+            charger: (_) async => _profil(verifie: ++appels > 1),
+            deconnecter: () async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Vérifier mon identité'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.tap(find.text('Vérifier mon identité'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('VERIFICATION')); // documents envoyés
+      await t.pumpAndSettle();
+      expect(appels, 2);
+      expect(find.text('Identité vérifiée'), findsOneWidget);
+      expect(find.text('Vérifier mon identité'), findsNothing);
+    },
+  );
 
   group('ProfilPublic', () {
     test('lit le JSON du serveur', () {

@@ -14,20 +14,34 @@ import 'widgets/profil_vue.dart';
 Future<ProfilPublic> chargerProfilServeur(String? id) async =>
     ProfilPublic.fromJson(await Backend.instance.profilPublic(id));
 
-class ProfilPage extends StatelessWidget {
+class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key, this.charger, this.deconnecter});
 
   /// Injectables pour les tests.
   final ChargerProfil? charger;
   final Future<void> Function()? deconnecter;
 
-  Future<void> _seDeconnecter(BuildContext context) async {
-    await (deconnecter ?? AuthService.instance.deconnecter)();
-    if (context.mounted) context.go(Routes.connexion);
+  @override
+  State<ProfilPage> createState() => _ProfilPageState();
+}
+
+class _ProfilPageState extends State<ProfilPage> {
+  /// Change à chaque rechargement voulu (ex. après la vérification).
+  int _version = 0;
+
+  Future<void> _seDeconnecter() async {
+    await (widget.deconnecter ?? AuthService.instance.deconnecter)();
+    if (mounted) context.go(Routes.connexion);
+  }
+
+  Future<void> _verifier() async {
+    final verifie = await context.push<bool>(Routes.verification);
+    if (verifie == true && mounted) setState(() => _version++);
   }
 
   @override
   Widget build(BuildContext context) {
+    final charger = widget.charger;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: CargoColors.bg,
@@ -37,19 +51,20 @@ class ProfilPage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ProfilChargeur(
+          key: ValueKey(_version),
           charger: charger ?? chargerProfilServeur,
           id: null,
           builder: (context, p) => ProfilVue(
             profil: p,
             actions: [
               if (!p.estVerifie) ...[
-                const _CarteVerification(),
+                _CarteVerification(onVerifier: _verifier),
                 const SizedBox(height: 16),
               ],
               CargoButton(
                 label: 'Se déconnecter',
                 danger: true,
-                onPressed: () => _seDeconnecter(context),
+                onPressed: _seDeconnecter,
               ),
             ],
           ),
@@ -60,7 +75,9 @@ class ProfilPage extends StatelessWidget {
 }
 
 class _CarteVerification extends StatelessWidget {
-  const _CarteVerification();
+  const _CarteVerification({required this.onVerifier});
+
+  final VoidCallback onVerifier;
 
   @override
   Widget build(BuildContext context) {
@@ -88,10 +105,7 @@ class _CarteVerification extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          CargoButton(
-            label: 'Vérifier mon identité',
-            onPressed: () => context.push(Routes.verification),
-          ),
+          CargoButton(label: 'Vérifier mon identité', onPressed: onVerifier),
         ],
       ),
     );

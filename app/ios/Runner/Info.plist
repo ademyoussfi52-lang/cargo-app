@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>CarGo utilise l'appareil photo pour photographier votre CIN et votre permis (vérification conducteur).</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CarGo accède à vos photos pour ajouter votre CIN et votre permis (vérification conducteur).</string>
 </dict>
 </plist>
