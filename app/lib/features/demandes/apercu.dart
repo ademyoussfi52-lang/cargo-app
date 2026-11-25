@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../avis/notation_page.dart';
+import 'demandes_page.dart';
 import 'donnees_fictives.dart';
 import 'mode_paiement_sheet.dart';
 
@@ -40,6 +42,27 @@ class _Menu extends StatelessWidget {
             leading: const Icon(Icons.payments_outlined, color: CargoColors.go),
             title: const Text('Feuille « Mode de paiement » (#12)'),
             onTap: () => showModePaiementSheet(context, trajetFictif),
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.chat_bubble_outline,
+              color: CargoColors.go,
+            ),
+            title: const Text('Écran « Demandes reçues » (#13)'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const DemandesPage()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.star_outline, color: CargoColors.go),
+            title: const Text('Écran « Notez votre trajet » (#14)'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => NotationPage(trajetId: trajetFictif.id),
+              ),
+            ),
           ),
         ],
       ),
