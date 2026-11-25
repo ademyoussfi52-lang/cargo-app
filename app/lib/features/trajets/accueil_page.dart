@@ -1,6 +1,10 @@
 // Responsable : Dev B (Mouhamed Ali)
 // Écran : Accueil — carte + fiche glissante « Chercher un trajet » / « Publier un trajet ».
+// Départ / Arrivée : on écrit directement dans le champ (suggestions juste en dessous),
+// ou on touche l'icône carte à droite du champ actif pour placer le repère à la main.
 // Étape 1 : données fictives (lieux de démo, publication simulée). Étape 3 : Backend.instance.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -12,20 +16,15 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
 import 'itineraire.dart';
+import 'recherche_lieu.dart';
 
 enum ModeAccueil { chercher, publier }
 
-/// Lieux proposés en attendant la carte et la recherche d'adresse (étape 1).
-const lieuxDemo = [
-  Lieu(adresse: "SUP'COM, Ariana", latitude: 36.8920, longitude: 10.1875),
-  Lieu(adresse: 'Ariana Centre', latitude: 36.8625, longitude: 10.1956),
-  Lieu(adresse: 'Tunis, Place Barcelone', latitude: 36.7955, longitude: 10.1806),
-  Lieu(adresse: 'Les Berges du Lac 2', latitude: 36.8441, longitude: 10.2752),
-  Lieu(adresse: 'La Marsa', latitude: 36.8782, longitude: 10.3247),
-  Lieu(adresse: 'El Manar', latitude: 36.8380, longitude: 10.1520),
-];
-
 const _centreTunis = LatLng(36.8400, 10.2000);
+
+// Hauteurs de la fiche (fraction de l'écran) : repos, et dépliée pendant la saisie d'un lieu.
+const _ficheRepos = 0.58, _ficheSaisie = 0.92;
+const _animation = Duration(milliseconds: 240);
 
 class AccueilPage extends StatefulWidget {
   const AccueilPage({
@@ -33,6 +32,7 @@ class AccueilPage extends StatefulWidget {
     this.afficherCarte = true,
     this.verifierIdentite = exigerVerification,
     this.chargerItineraire = itineraireOsrm,
+    this.chercherLieux = lieuxPhoton,
   });
 
   /// `false` dans les tests : pas de tuiles OpenStreetMap à télécharger.
@@ -44,13 +44,30 @@ class AccueilPage extends StatefulWidget {
   /// Calcul de la route réelle entre départ et arrivée. Injectable pour les tests.
   final ChargeurItineraire chargerItineraire;
 
+  /// Recherche de lieux par leur nom pendant la frappe. Injectable pour les tests.
+  final ChercheurLieux chercherLieux;
+
   @override
   State<AccueilPage> createState() => _AccueilPageState();
 }
 
 class _AccueilPageState extends State<AccueilPage> {
   final _carte = MapController();
+  final _fiche = DraggableScrollableController();
   final _prix = TextEditingController(text: '5');
+  final _texteDepart = TextEditingController();
+  final _texteArrivee = TextEditingController();
+  final _focusDepart = FocusNode(debugLabel: 'depart');
+  final _focusArrivee = FocusNode(debugLabel: 'arrivee');
+
+  /// Texte tapé dans le champ actif, et lieux trouvés sur OpenStreetMap pour ce texte.
+  String _requete = '';
+  List<Lieu> _resultats = const [];
+  bool _rechercheEnCours = false;
+  Timer? _attenteFrappe;
+
+  /// Numéro de la dernière recherche : une réponse plus ancienne est ignorée.
+  int _demandeRecherche = 0;
 
   ModeAccueil _mode = ModeAccueil.chercher;
   Lieu? _depart;
@@ -70,31 +87,150 @@ class _AccueilPageState extends State<AccueilPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _focusDepart.addListener(() => _focusChange(depart: true));
+    _focusArrivee.addListener(() => _focusChange(depart: false));
+  }
+
+  @override
   void dispose() {
+    _attenteFrappe?.cancel();
     _prix.dispose();
+    _texteDepart.dispose();
+    _texteArrivee.dispose();
+    _focusDepart.dispose();
+    _focusArrivee.dispose();
+    _fiche.dispose();
     super.dispose();
   }
 
-  // ---------------------------------------------------------------- actions
+  // ---------------------------------------------------------------- saisie des lieux
 
-  Future<void> _choisirLieu({required bool depart}) async {
-    final choix = await showModalBottomSheet<Lieu>(
-      context: context,
-      backgroundColor: CargoColors.surface,
-      showDragHandle: true,
-      builder: (_) => _ChoixLieuSheet(titre: depart ? 'Point de départ' : "Point d'arrivée"),
-    );
-    if (!mounted || choix == null) return;
-    var lieu = choix;
-    if (identical(choix, _ChoixLieuSheet.surLaCarte)) {
-      final l = await context.push<Lieu>(depart ? Routes.carte : '${Routes.carte}?pour=arrivee');
-      if (!mounted || l == null) return;
-      lieu = l;
+  /// Champ en cours de saisie : `true` départ, `false` arrivée, `null` aucun.
+  bool? get _saisie => _focusDepart.hasFocus ? true : (_focusArrivee.hasFocus ? false : null);
+
+  /// Lieux de démo correspondant au texte, puis lieux trouvés sur OpenStreetMap (sans doublons).
+  List<Lieu> get _suggestions {
+    final demo = lieuxDemoCorrespondants(_requete);
+    final adresses = demo.map((l) => l.adresse).toSet();
+    return [...demo, ..._resultats.where((l) => adresses.add(l.adresse))];
+  }
+
+  void _focusChange({required bool depart}) {
+    if (!mounted) return;
+    _arreterRecherche();
+    if (!(depart ? _focusDepart : _focusArrivee).hasFocus) {
+      final texte = depart ? _texteDepart : _texteArrivee;
+      if (texte.text.trim().isEmpty) {
+        // Champ vidé (× ou à la main) : le lieu est supprimé, avec son repère et le trajet.
+        _supprimerLieu(depart: depart);
+      } else {
+        // Texte tapé sans choisir de suggestion : on remet le lieu déjà choisi.
+        texte.text = (depart ? _depart : _arrivee)?.adresse ?? '';
+      }
     }
+    setState(() {
+      _requete = '';
+      _resultats = const [];
+    });
+    _deplierFiche(_saisie != null);
+  }
+
+  void _arreterRecherche() {
+    _attenteFrappe?.cancel();
+    _demandeRecherche++;
+    _rechercheEnCours = false;
+  }
+
+  /// Déplie la fiche pendant la saisie (place pour les suggestions), la replie ensuite.
+  void _deplierFiche(bool saisie) {
+    if (!_fiche.isAttached) return;
+    final taille = _fiche.size;
+    if (saisie ? taille >= _ficheSaisie - 0.01 : taille <= _ficheRepos + 0.01) return;
+    _fiche.animateTo(
+      saisie ? _ficheSaisie : _ficheRepos,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// Texte tapé : suggestions de démo tout de suite, OpenStreetMap après une courte pause.
+  void _frappe(String texte) {
+    _arreterRecherche();
+    final demande = _demandeRecherche;
+    final chercher = texte.trim().length >= longueurMinRecherche;
+    setState(() {
+      _requete = texte;
+      _rechercheEnCours = chercher;
+      if (!chercher) _resultats = const [];
+    });
+    if (!chercher) return;
+    _attenteFrappe = Timer(const Duration(milliseconds: 350), () async {
+      List<Lieu> lieux;
+      try {
+        lieux = await widget.chercherLieux(texte);
+      } catch (_) {
+        lieux = const [];
+      }
+      if (!mounted || demande != _demandeRecherche) return;
+      setState(() {
+        _resultats = lieux;
+        _rechercheEnCours = false;
+      });
+    });
+  }
+
+  /// × : vide le champ et supprime le lieu choisi (le curseur reste pour en écrire un autre).
+  void _effacer({required bool depart}) {
+    (depart ? _texteDepart : _texteArrivee).clear();
+    _supprimerLieu(depart: depart);
+    _frappe('');
+  }
+
+  void _supprimerLieu({required bool depart}) {
+    if ((depart ? _depart : _arrivee) == null) return;
+    setState(() => depart ? _depart = null : _arrivee = null);
+    _cadrerCarte();
+    _calculerItineraire(); // départ ou arrivée manquant : plus de trajet affiché
+  }
+
+  /// « Suivant » / « OK » du clavier : prend la première suggestion.
+  void _valider({required bool depart}) {
+    final suggestions = _suggestions;
+    if (_requete.trim().isEmpty || suggestions.isEmpty) return;
+    _choisirLieu(suggestions.first, depart: depart);
+  }
+
+  void _fermerSaisie() {
+    _focusDepart.unfocus();
+    _focusArrivee.unfocus();
+  }
+
+  void _choisirLieu(Lieu lieu, {required bool depart}) {
+    _arreterRecherche();
     setState(() => depart ? _depart = lieu : _arrivee = lieu);
+    (depart ? _texteDepart : _texteArrivee).text = lieu.adresse;
+    // Comme une appli GPS : après le départ, on enchaîne sur l'arrivée si elle manque.
+    final suivant = depart ? (_arrivee == null ? _focusArrivee : null) : (_depart == null ? _focusDepart : null);
+    if (suivant != null) {
+      suivant.requestFocus();
+    } else {
+      _fermerSaisie();
+    }
     _cadrerCarte();
     _calculerItineraire();
   }
+
+  /// Icône carte : placer le repère à la main, le nom réel revient dans le champ.
+  Future<void> _choisirSurLaCarte({required bool depart}) async {
+    _fermerSaisie();
+    final lieu = await context.push<Lieu>(depart ? Routes.carte : '${Routes.carte}?pour=arrivee');
+    if (!mounted || lieu == null) return;
+    _choisirLieu(lieu, depart: depart);
+  }
+
+  // ---------------------------------------------------------------- actions
 
   /// Calcule la route réelle dès que départ et arrivée sont connus.
   Future<void> _calculerItineraire() async {
@@ -187,9 +323,10 @@ class _AccueilPageState extends State<AccueilPage> {
       body: Stack(children: [
         Positioned.fill(child: widget.afficherCarte ? _buildCarte() : const ColoredBox(color: CargoColors.surface2)),
         DraggableScrollableSheet(
-          initialChildSize: 0.58,
+          controller: _fiche,
+          initialChildSize: _ficheRepos,
           minChildSize: 0.25,
-          maxChildSize: 0.92,
+          maxChildSize: _ficheSaisie,
           builder: (context, scroll) => DecoratedBox(
             decoration: const BoxDecoration(
               color: CargoColors.bg,
@@ -286,20 +423,20 @@ class _AccueilPageState extends State<AccueilPage> {
         ),
       ),
       const SizedBox(height: 20),
-      _ChampLieu(
-        key: const Key('champ-depart'),
-        label: 'Départ',
-        lieu: _depart,
-        couleur: CargoColors.go,
-        onTap: () => _choisirLieu(depart: true),
-      ),
-      const SizedBox(height: 10),
-      _ChampLieu(
-        key: const Key('champ-arrivee'),
-        label: 'Arrivée',
-        lieu: _arrivee,
-        couleur: CargoColors.blue,
-        onTap: () => _choisirLieu(depart: false),
+      // Toucher hors de ce bloc (carte, bouton…) ferme la saisie ; les suggestions en font partie.
+      TextFieldTapRegion(
+        child: Column(children: [
+          _champ(depart: true),
+          const SizedBox(height: 10),
+          _champ(depart: false),
+          _Suggestions(
+            ouvert: _saisie != null,
+            requete: _requete,
+            lieux: _suggestions,
+            rechercheEnCours: _rechercheEnCours,
+            onChoisir: (l) => _choisirLieu(l, depart: _saisie ?? true),
+          ),
+        ]),
       ),
       if (_depart != null && _arrivee != null) ...[
         const SizedBox(height: 10),
@@ -338,6 +475,25 @@ class _AccueilPageState extends State<AccueilPage> {
         onPressed: publier ? _publier : _chercher,
       ),
     ];
+  }
+
+  Widget _champ({required bool depart}) {
+    final texte = depart ? _texteDepart : _texteArrivee;
+    return _ChampSaisie(
+      key: Key(depart ? 'champ-depart' : 'champ-arrivee'),
+      label: depart ? 'Départ' : 'Arrivée',
+      icone: depart ? Icons.emoji_people : Icons.flag,
+      couleur: depart ? CargoColors.go : CargoColors.blue,
+      controller: texte,
+      focusNode: depart ? _focusDepart : _focusArrivee,
+      actif: _saisie == depart,
+      action: depart ? TextInputAction.next : TextInputAction.done,
+      onChanged: _frappe,
+      onSubmitted: () => _valider(depart: depart),
+      onEffacer: () => _effacer(depart: depart),
+      onCarte: () => _choisirSurLaCarte(depart: depart),
+      onTapOutside: _fermerSaisie,
+    );
   }
 
   Widget _buildPlaces() {
@@ -434,23 +590,291 @@ class _ResumeItineraire extends StatelessWidget {
   }
 }
 
-/// Champ « Départ » / « Arrivée » : ouvre le choix du lieu.
-class _ChampLieu extends StatelessWidget {
-  const _ChampLieu({super.key, required this.label, required this.lieu, required this.couleur, required this.onTap});
+/// Champ « Départ » / « Arrivée » où l'on écrit directement.
+/// Au repos : icône du champ ; en saisie : loupe, bordure verte et icône carte à droite.
+class _ChampSaisie extends StatelessWidget {
+  const _ChampSaisie({
+    super.key,
+    required this.label,
+    required this.icone,
+    required this.couleur,
+    required this.controller,
+    required this.focusNode,
+    required this.actif,
+    required this.action,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onEffacer,
+    required this.onCarte,
+    required this.onTapOutside,
+  });
   final String label;
-  final Lieu? lieu;
+  final IconData icone;
+  final Color couleur;
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool actif;
+  final TextInputAction action;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSubmitted;
+  final VoidCallback onEffacer;
+  final VoidCallback onCarte;
+  final VoidCallback onTapOutside;
+
+  static Widget _apparition(Widget child, Animation<double> a) =>
+      FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(a), child: child));
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: _animation,
+      curve: Curves.easeOutCubic,
+      height: 64,
+      padding: const EdgeInsets.only(left: 16, right: 8),
+      decoration: BoxDecoration(
+        color: actif ? CargoColors.surface : CargoColors.surface2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: actif ? CargoColors.go : CargoColors.line, width: actif ? 2 : 1),
+        boxShadow: [
+          BoxShadow(color: CargoColors.go.withValues(alpha: actif ? 0.16 : 0), blurRadius: 18, spreadRadius: 1),
+        ],
+      ),
+      child: Row(children: [
+        SizedBox(
+          width: 24,
+          child: AnimatedSwitcher(
+            duration: _animation,
+            transitionBuilder: _apparition,
+            child: actif
+                ? const Icon(Icons.search, key: ValueKey('loupe'), color: CargoColors.text, size: 24)
+                : Icon(icone, key: const ValueKey('repos'), color: couleur, size: 22),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textInputAction: action,
+            textCapitalization: TextCapitalization.sentences,
+            autocorrect: false,
+            maxLines: 1,
+            cursorColor: CargoColors.go,
+            style: const TextStyle(fontSize: 16, color: CargoColors.text),
+            onChanged: onChanged,
+            onSubmitted: (_) => onSubmitted(),
+            onEditingComplete: () {}, // le choix du lieu décide où va le curseur
+            onTapOutside: (_) => onTapOutside(),
+            decoration: InputDecoration(
+              labelText: label,
+              labelStyle: const TextStyle(color: CargoColors.muted, fontSize: 16),
+              floatingLabelStyle: TextStyle(color: actif ? CargoColors.go : CargoColors.muted, fontSize: 13),
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: _animation,
+          curve: Curves.easeOutCubic,
+          child: AnimatedSwitcher(
+            duration: _animation,
+            transitionBuilder: _apparition,
+            child: actif
+                ? Row(key: const ValueKey('outils'), mainAxisSize: MainAxisSize.min, children: [
+                    if (controller.text.isNotEmpty) ...[
+                      const SizedBox(width: 4), // écart avec le texte : on ne touche pas le texte par erreur
+                      // Zone de toucher de 48 × 48 (taille minimale recommandée pour un doigt).
+                      IconButton(
+                        tooltip: 'Effacer',
+                        visualDensity: VisualDensity.standard,
+                        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                        onPressed: onEffacer,
+                        icon: const Icon(Icons.close, color: CargoColors.text2, size: 22),
+                      ),
+                    ],
+                    _BoutonCarte(couleur: couleur, onTap: onCarte),
+                  ])
+                : const SizedBox.shrink(key: ValueKey('vide')),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Petite vignette « carte + repère » : choisir le lieu à la main sur la carte.
+class _BoutonCarte extends StatelessWidget {
+  const _BoutonCarte({required this.couleur, required this.onTap});
   final Color couleur;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return _Tuile(
-      icone: Icons.circle,
-      couleurIcone: couleur,
-      label: label,
-      valeur: lieu?.adresse,
-      indication: 'Choisir un lieu',
-      onTap: onTap,
+    return Tooltip(
+      message: 'Choisir sur la carte',
+      child: Material(
+        color: CargoColors.surface2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: CargoColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: 46,
+            child: Stack(alignment: Alignment.center, children: [
+              const Icon(Icons.map, color: CargoColors.line, size: 34),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Icon(Icons.location_on, color: couleur, size: 24),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Suggestions sous les champs : s'ouvrent en glissant pendant la saisie.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({
+    required this.ouvert,
+    required this.requete,
+    required this.lieux,
+    required this.rechercheEnCours,
+    required this.onChoisir,
+  });
+  final bool ouvert;
+  final String requete;
+  final List<Lieu> lieux;
+  final bool rechercheEnCours;
+  final ValueChanged<Lieu> onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: !ouvert
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
+                key: const Key('suggestions-lieux'),
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: CargoColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: CargoColors.line),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (requete.trim().isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text('Lieux proposés', style: TextStyle(color: CargoColors.muted, fontSize: 12)),
+                    ),
+                  for (final (i, lieu) in lieux.indexed)
+                    _LigneSuggestion(
+                      key: Key('suggestion-${lieu.adresse}'),
+                      lieu: lieu,
+                      rang: i,
+                      onTap: () => onChoisir(lieu),
+                    ),
+                  if (rechercheEnCours)
+                    const _LigneInfo(
+                      icone: SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: CargoColors.go),
+                      ),
+                      texte: 'Recherche sur OpenStreetMap…',
+                    )
+                  else if (lieux.isEmpty)
+                    const _LigneInfo(
+                      icone: Icon(Icons.map_outlined, color: CargoColors.muted, size: 20),
+                      texte: "Aucun lieu trouvé — touchez l'icône carte pour le placer vous-même.",
+                    ),
+                ]),
+              ),
+            ),
+    );
+  }
+}
+
+/// Une suggestion : nom en gras, quartier / ville en dessous. Apparaît en glissant vers le haut.
+class _LigneSuggestion extends StatelessWidget {
+  const _LigneSuggestion({super.key, required this.lieu, required this.rang, required this.onTap});
+  final Lieu lieu;
+  final int rang;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final virgule = lieu.adresse.indexOf(', ');
+    final nom = virgule < 0 ? lieu.adresse : lieu.adresse.substring(0, virgule);
+    final zone = virgule < 0 ? null : lieu.adresse.substring(virgule + 2);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 180 + 35 * rang.clamp(0, 8)),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(offset: Offset(0, 10 * (1 - v)), child: child),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(color: CargoColors.surface2, shape: BoxShape.circle),
+              child: const Icon(Icons.place_outlined, color: CargoColors.text2, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(nom,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: CargoColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
+                if (zone != null)
+                  Text(zone,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: CargoColors.muted, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _LigneInfo extends StatelessWidget {
+  const _LigneInfo({required this.icone, required this.texte});
+  final Widget icone;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(children: [
+        SizedBox(width: 36, child: Center(child: icone)),
+        const SizedBox(width: 14),
+        Expanded(child: Text(texte, style: const TextStyle(color: CargoColors.muted, fontSize: 14))),
+      ]),
     );
   }
 }
@@ -462,13 +886,11 @@ class _Tuile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.valeur,
-    this.indication = '',
   });
   final IconData icone;
   final Color couleurIcone;
   final String label;
   final String? valeur;
-  final String indication;
   final VoidCallback onTap;
 
   @override
@@ -496,7 +918,7 @@ class _Tuile extends StatelessWidget {
                 children: [
                   Text(label, style: const TextStyle(color: CargoColors.muted, fontSize: 12)),
                   Text(
-                    valeur ?? indication,
+                    valeur ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -511,39 +933,6 @@ class _Tuile extends StatelessWidget {
           ]),
         ),
       ),
-    );
-  }
-}
-
-/// Liste des lieux de démo + « Choisir sur la carte ».
-class _ChoixLieuSheet extends StatelessWidget {
-  const _ChoixLieuSheet({required this.titre});
-  final String titre;
-
-  /// Valeur renvoyée quand l'utilisateur veut placer le repère sur la carte.
-  static const surLaCarte = Lieu(adresse: '', latitude: 0, longitude: 0);
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(titre, style: CargoTheme.display(18)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.map_outlined, color: CargoColors.go),
-          title: const Text('Choisir sur la carte'),
-          onTap: () => Navigator.pop(context, surLaCarte),
-        ),
-        const Divider(color: CargoColors.line),
-        for (final l in lieuxDemo)
-          ListTile(
-            leading: const Icon(Icons.place_outlined, color: CargoColors.muted),
-            title: Text(l.adresse),
-            onTap: () => Navigator.pop(context, l),
-          ),
-      ]),
     );
   }
 }
