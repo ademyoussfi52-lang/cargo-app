@@ -22,7 +22,7 @@ cd app; flutter run
 ```powershell
 # terminal 1 — MongoDB local
 npm --prefix functions run mongo-local
-# terminal 2 — émulateurs Firebase (Auth + Functions)
+# terminal 2 — émulateurs Firebase (Auth + Functions + Storage)
 npm --prefix functions run emulateurs
 # terminal 3 — vérifier que tout le backend marche
 npm --prefix functions run smoke
@@ -31,7 +31,7 @@ $env:MONGODB_URI="mongodb://127.0.0.1:27017"; npm --prefix functions run seed; n
 # l'app branchée sur les émulateurs
 cd app; flutter run --dart-define=EMULATEURS=true
 ```
-Interface des émulateurs : http://127.0.0.1:4000. L'émulateur Storage (`emulateurs:tout`) demande Java 21+.
+Interface des émulateurs : http://127.0.0.1:4000. Storage (photos CIN/permis) demande Java 21+ : le script utilise automatiquement celui d'Android Studio.
 
 ## Documents
 - [docs/REPARTITION.md](docs/REPARTITION.md) — qui fait quoi, étape par étape
