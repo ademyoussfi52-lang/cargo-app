@@ -10,6 +10,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
+import '../profil/garde_verification.dart';
 
 enum ModeAccueil { chercher, publier }
 
@@ -26,10 +27,13 @@ const lieuxDemo = [
 const _centreTunis = LatLng(36.8400, 10.2000);
 
 class AccueilPage extends StatefulWidget {
-  const AccueilPage({super.key, this.afficherCarte = true});
+  const AccueilPage({super.key, this.afficherCarte = true, this.verifierIdentite = exigerVerification});
 
   /// `false` dans les tests : pas de tuiles OpenStreetMap à télécharger.
   final bool afficherCarte;
+
+  /// Garde « identité vérifiée » avant de publier (module profil, Dev A). Injectable pour les tests.
+  final VerifierIdentite verifierIdentite;
 
   @override
   State<AccueilPage> createState() => _AccueilPageState();
@@ -123,15 +127,16 @@ class _AccueilPageState extends State<AccueilPage> {
     context.go('${Routes.offres}?filtre=monTrajet');
   }
 
-  void _publier() {
+  Future<void> _publier() async {
     if (!_lieuxValides()) return;
     final prix = double.tryParse(_prix.text.replaceAll(',', '.'));
     if (prix == null || prix < 0) {
       _message('Indiquez un prix valide.');
       return;
     }
-    // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...) ;
-    // si l'erreur est VERIFICATION_REQUISE → context.push(Routes.verification).
+    // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
+    if (!await widget.verifierIdentite(context) || !mounted) return;
+    // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...).
     _message('Trajet publié : ${_depart!.adresse} → ${_arrivee!.adresse} (démo)');
   }
 
