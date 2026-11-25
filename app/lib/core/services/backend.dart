@@ -32,6 +32,13 @@ class Backend {
   Future<void> soumettreDocuments(Map<String, String> cheminsStorage) =>
       _call('soumettreDocuments', {'documents': cheminsStorage});
 
+  /// Profil visible par les autres (sans téléphone). `id` null = le mien.
+  /// Converti en `ProfilPublic` dans lib/features/profil.
+  Future<Map<String, dynamic>> profilPublic([String? id]) async =>
+      Map<String, dynamic>.from(
+        await _call('profilPublic', {'id': ?id}) as Map,
+      );
+
   // ---------- Dev B · Trajets (functions/src/trajets.ts)
   Future<List<Trajet>> listerOffres() async =>
       _trajets(await _call('listerOffres'));

@@ -1,20 +1,48 @@
 // Responsable : Dev A (Adem)
-// Écran : Profil du conducteur — voir les maquettes (rendu-semaine3) et docs/REPARTITION.md.
+// Écran : Profil d'un conducteur (ouvert depuis une offre).
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../core/widgets/cargo_widgets.dart';
+import '../../core/theme/app_theme.dart';
+import 'profil_page.dart' show chargerProfilServeur;
+import 'profil_public.dart';
+import 'widgets/profil_vue.dart';
 
 class ProfilConducteurPage extends StatelessWidget {
-  const ProfilConducteurPage({super.key, required this.conducteurId});
+  const ProfilConducteurPage({
+    super.key,
+    required this.conducteurId,
+    this.charger,
+  });
+
   final String conducteurId;
+
+  /// Injectable pour les tests.
+  final ChargerProfil? charger;
 
   @override
   Widget build(BuildContext context) {
-    // TODO(Dev A): remplacer ce placeholder par l'écran réel.
-    return const ScreenPlaceholder(
-      title: 'Profil du conducteur',
-      owner: 'Dev A (Adem)',
-      notes: 'Photo, nom, note moyenne, nombre d\'avis, trajets déjà notés.',
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: CargoColors.bg,
+        surfaceTintColor: Colors.transparent,
+        leading: context.canPop()
+            ? IconButton(
+                tooltip: 'Retour',
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                onPressed: () => context.pop(),
+              )
+            : null,
+        title: Text('Profil', style: CargoTheme.display(24)),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ProfilChargeur(
+          charger: charger ?? chargerProfilServeur,
+          id: conducteurId,
+          builder: (context, p) => ProfilVue(profil: p),
+        ),
+      ),
     );
   }
 }
