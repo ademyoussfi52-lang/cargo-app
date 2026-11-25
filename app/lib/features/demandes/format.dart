@@ -10,9 +10,18 @@ String libellePaiement(ModePaiement m) => switch (m) {
   ModePaiement.carte => 'Carte bancaire',
 };
 
-/// « Hedi TRIGUI » → « HT ».
+/// « Hedi TRIGUI » → « HT », « Youssef » → « YO » (comme les maquettes).
 String initiales(String nom) {
-  final parts = nom.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  final parts = nom
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '?';
+  if (parts.length == 1) {
+    final p = parts.first;
+    return p.substring(0, p.length < 2 ? p.length : 2).toUpperCase();
+  }
   return parts.take(2).map((p) => p[0].toUpperCase()).join();
 }
 

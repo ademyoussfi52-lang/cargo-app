@@ -89,6 +89,12 @@ void main() {
     expect(find.text('Aucune demande pour le moment'), findsOneWidget);
   });
 
+  test('initiales() : comme les maquettes', () {
+    expect(initiales('Hedi TRIGUI'), 'HT');
+    expect(initiales('Youssef'), 'YO');
+    expect(initiales('  '), '?');
+  });
+
   test('depuis() : temps relatif', () {
     final t0 = DateTime(2026, 12, 1, 10, 0);
     expect(depuis(t0, maintenant: t0), "à l'instant");
