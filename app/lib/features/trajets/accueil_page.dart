@@ -17,11 +17,7 @@ enum ModeAccueil { chercher, publier }
 const lieuxDemo = [
   Lieu(adresse: "SUP'COM, Ariana", latitude: 36.8920, longitude: 10.1875),
   Lieu(adresse: 'Ariana Centre', latitude: 36.8625, longitude: 10.1956),
-  Lieu(
-    adresse: 'Tunis, Place Barcelone',
-    latitude: 36.7955,
-    longitude: 10.1806,
-  ),
+  Lieu(adresse: 'Tunis, Place Barcelone', latitude: 36.7955, longitude: 10.1806),
   Lieu(adresse: 'Les Berges du Lac 2', latitude: 36.8441, longitude: 10.2752),
   Lieu(adresse: 'La Marsa', latitude: 36.8782, longitude: 10.3247),
   Lieu(adresse: 'El Manar', latitude: 36.8380, longitude: 10.1520),
@@ -67,9 +63,7 @@ class _AccueilPageState extends State<AccueilPage> {
       context: context,
       backgroundColor: CargoColors.surface,
       showDragHandle: true,
-      builder: (_) => _ChoixLieuSheet(
-        titre: depart ? 'Point de départ' : "Point d'arrivée",
-      ),
+      builder: (_) => _ChoixLieuSheet(titre: depart ? 'Point de départ' : "Point d'arrivée"),
     );
     if (!mounted || choix == null) return;
     var lieu = choix;
@@ -94,12 +88,10 @@ class _AccueilPageState extends State<AccueilPage> {
     if (!widget.afficherCarte) return;
     final points = [_depart, _arrivee].whereType<Lieu>().map(_latLng).toList();
     if (points.length == 2) {
-      _carte.fitCamera(
-        CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints(points),
-          padding: const EdgeInsets.fromLTRB(48, 96, 48, 420),
-        ),
-      );
+      _carte.fitCamera(CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(points),
+        padding: const EdgeInsets.fromLTRB(48, 96, 48, 420),
+      ));
     } else if (points.length == 1) {
       _carte.move(points.first, 14);
     }
@@ -114,20 +106,9 @@ class _AccueilPageState extends State<AccueilPage> {
       lastDate: maintenant.add(const Duration(days: 60)),
     );
     if (!mounted || date == null) return;
-    final heure = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_dateHeure),
-    );
+    final heure = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_dateHeure));
     if (!mounted || heure == null) return;
-    setState(
-      () => _dateHeure = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        heure.hour,
-        heure.minute,
-      ),
-    );
+    setState(() => _dateHeure = DateTime(date.year, date.month, date.day, heure.hour, heure.minute));
   }
 
   bool _lieuxValides() {
@@ -151,9 +132,7 @@ class _AccueilPageState extends State<AccueilPage> {
     }
     // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...) ;
     // si l'erreur est VERIFICATION_REQUISE → context.push(Routes.verification).
-    _message(
-      'Trajet publié : ${_depart!.adresse} → ${_arrivee!.adresse} (démo)',
-    );
+    _message('Trajet publié : ${_depart!.adresse} → ${_arrivee!.adresse} (démo)');
   }
 
   void _message(String texte) {
@@ -167,32 +146,26 @@ class _AccueilPageState extends State<AccueilPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: widget.afficherCarte
-                ? _buildCarte()
-                : const ColoredBox(color: CargoColors.surface2),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: 0.58,
-            minChildSize: 0.25,
-            maxChildSize: 0.92,
-            builder: (context, scroll) => DecoratedBox(
-              decoration: const BoxDecoration(
-                color: CargoColors.bg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 24)],
-              ),
-              child: ListView(
-                controller: scroll,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                children: _buildFiche(),
-              ),
+      body: Stack(children: [
+        Positioned.fill(child: widget.afficherCarte ? _buildCarte() : const ColoredBox(color: CargoColors.surface2)),
+        DraggableScrollableSheet(
+          initialChildSize: 0.58,
+          minChildSize: 0.25,
+          maxChildSize: 0.92,
+          builder: (context, scroll) => DecoratedBox(
+            decoration: const BoxDecoration(
+              color: CargoColors.bg,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 24)],
+            ),
+            child: ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: _buildFiche(),
             ),
           ),
-        ],
-      ),
+        ),
+      ]),
     );
   }
 
@@ -206,33 +179,25 @@ class _AccueilPageState extends State<AccueilPage> {
           userAgentPackageName: 'tn.supcom.cargo.cargo',
         ),
         if (_depart != null && _arrivee != null)
-          PolylineLayer(
-            polylines: [
-              Polyline(
-                points: [_latLng(_depart!), _latLng(_arrivee!)],
-                color: CargoColors.go,
-                strokeWidth: 4,
-              ),
-            ],
-          ),
-        MarkerLayer(
-          markers: [
-            if (_depart != null) _repere(_depart!, CargoColors.go),
-            if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
-          ],
-        ),
+          PolylineLayer(polylines: [
+            Polyline(points: [_latLng(_depart!), _latLng(_arrivee!)], color: CargoColors.go, strokeWidth: 4),
+          ]),
+        MarkerLayer(markers: [
+          if (_depart != null) _repere(_depart!, CargoColors.go),
+          if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
+        ]),
         const SimpleAttributionWidget(source: Text('OpenStreetMap')),
       ],
     );
   }
 
   Marker _repere(Lieu lieu, Color couleur) => Marker(
-    point: _latLng(lieu),
-    width: 40,
-    height: 40,
-    alignment: Alignment.topCenter,
-    child: Icon(Icons.location_on, color: couleur, size: 40),
-  );
+        point: _latLng(lieu),
+        width: 40,
+        height: 40,
+        alignment: Alignment.topCenter,
+        child: Icon(Icons.location_on, color: couleur, size: 40),
+      );
 
   List<Widget> _buildFiche() {
     final publier = _mode == ModeAccueil.publier;
@@ -241,30 +206,16 @@ class _AccueilPageState extends State<AccueilPage> {
         child: Container(
           width: 40,
           height: 4,
-          decoration: BoxDecoration(
-            color: CargoColors.line,
-            borderRadius: BorderRadius.circular(2),
-          ),
+          decoration: BoxDecoration(color: CargoColors.line, borderRadius: BorderRadius.circular(2)),
         ),
       ),
       const SizedBox(height: 16),
-      Text(
-        publier ? 'Proposez un trajet' : 'Où allez-vous ?',
-        style: CargoTheme.display(22),
-      ),
+      Text(publier ? 'Proposez un trajet' : 'Où allez-vous ?', style: CargoTheme.display(22)),
       const SizedBox(height: 16),
       SegmentedButton<ModeAccueil>(
         segments: const [
-          ButtonSegment(
-            value: ModeAccueil.chercher,
-            icon: Icon(Icons.search),
-            label: Text('Chercher'),
-          ),
-          ButtonSegment(
-            value: ModeAccueil.publier,
-            icon: Icon(Icons.add_road),
-            label: Text('Publier'),
-          ),
+          ButtonSegment(value: ModeAccueil.chercher, icon: Icon(Icons.search), label: Text('Chercher')),
+          ButtonSegment(value: ModeAccueil.publier, icon: Icon(Icons.add_road), label: Text('Publier')),
         ],
         selected: {_mode},
         showSelectedIcon: false,
@@ -277,41 +228,37 @@ class _AccueilPageState extends State<AccueilPage> {
         ),
       ),
       const SizedBox(height: 20),
-      Stack(
-        children: [
-          Column(
-            children: [
-              _ChampLieu(
-                key: const Key('champ-depart'),
-                label: 'Départ',
-                lieu: _depart,
-                couleur: CargoColors.go,
-                onTap: () => _choisirLieu(depart: true),
-              ),
-              const SizedBox(height: 10),
-              _ChampLieu(
-                key: const Key('champ-arrivee'),
-                label: 'Arrivée',
-                lieu: _arrivee,
-                couleur: CargoColors.blue,
-                onTap: () => _choisirLieu(depart: false),
-              ),
-            ],
+      Stack(children: [
+        Column(children: [
+          _ChampLieu(
+            key: const Key('champ-depart'),
+            label: 'Départ',
+            lieu: _depart,
+            couleur: CargoColors.go,
+            onTap: () => _choisirLieu(depart: true),
           ),
-          Positioned(
-            right: 44,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: IconButton.filledTonal(
-                tooltip: 'Inverser',
-                onPressed: _inverser,
-                icon: const Icon(Icons.swap_vert),
-              ),
+          const SizedBox(height: 10),
+          _ChampLieu(
+            key: const Key('champ-arrivee'),
+            label: 'Arrivée',
+            lieu: _arrivee,
+            couleur: CargoColors.blue,
+            onTap: () => _choisirLieu(depart: false),
+          ),
+        ]),
+        Positioned(
+          right: 44,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: IconButton.filledTonal(
+              tooltip: 'Inverser',
+              onPressed: _inverser,
+              icon: const Icon(Icons.swap_vert),
             ),
           ),
-        ],
-      ),
+        ),
+      ]),
       const SizedBox(height: 10),
       _Tuile(
         icone: Icons.schedule,
@@ -322,25 +269,18 @@ class _AccueilPageState extends State<AccueilPage> {
       ),
       if (publier) ...[
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(child: _buildPlaces()),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                key: const Key('champ-prix'),
-                controller: _prix,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Prix / place',
-                  suffixText: 'DT',
-                ),
-              ),
+        Row(children: [
+          Expanded(child: _buildPlaces()),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              key: const Key('champ-prix'),
+              controller: _prix,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Prix / place', suffixText: 'DT'),
             ),
-          ],
-        ),
+          ),
+        ]),
       ],
       const SizedBox(height: 20),
       CargoButton(
@@ -359,27 +299,22 @@ class _AccueilPageState extends State<AccueilPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: CargoColors.line),
       ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Moins de places',
-            onPressed: _places > 1 ? () => setState(() => _places--) : null,
-            icon: const Icon(Icons.remove),
-          ),
-          Expanded(
-            child: Text(
-              '$_places place${_places > 1 ? 's' : ''}',
-              key: const Key('nb-places'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Plus de places',
-            onPressed: _places < 8 ? () => setState(() => _places++) : null,
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
+      child: Row(children: [
+        IconButton(
+          tooltip: 'Moins de places',
+          onPressed: _places > 1 ? () => setState(() => _places--) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        Expanded(
+          child: Text('$_places place${_places > 1 ? 's' : ''}',
+              key: const Key('nb-places'), textAlign: TextAlign.center),
+        ),
+        IconButton(
+          tooltip: 'Plus de places',
+          onPressed: _places < 8 ? () => setState(() => _places++) : null,
+          icon: const Icon(Icons.add),
+        ),
+      ]),
     );
   }
 }
@@ -390,25 +325,18 @@ String _formatDateHeure(DateTime d) {
   String deux(int n) => n.toString().padLeft(2, '0');
   final auj = DateTime.now();
   final demain = auj.add(const Duration(days: 1));
-  bool memeJour(DateTime a) =>
-      a.year == d.year && a.month == d.month && a.day == d.day;
+  bool memeJour(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
   final jour = memeJour(auj)
       ? "Aujourd'hui"
       : memeJour(demain)
-      ? 'Demain'
-      : '${deux(d.day)}/${deux(d.month)}';
+          ? 'Demain'
+          : '${deux(d.day)}/${deux(d.month)}';
   return '$jour · ${deux(d.hour)}:${deux(d.minute)}';
 }
 
 /// Champ « Départ » / « Arrivée » : ouvre le choix du lieu.
 class _ChampLieu extends StatelessWidget {
-  const _ChampLieu({
-    super.key,
-    required this.label,
-    required this.lieu,
-    required this.couleur,
-    required this.onTap,
-  });
+  const _ChampLieu({super.key, required this.label, required this.lieu, required this.couleur, required this.onTap});
   final String label;
   final Lieu? lieu;
   final Color couleur;
@@ -458,43 +386,29 @@ class _Tuile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: CargoColors.line),
           ),
-          child: Row(
-            children: [
-              Icon(
-                icone,
-                color: couleurIcone,
-                size: icone == Icons.circle ? 12 : 20,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: CargoColors.muted,
-                        fontSize: 12,
-                      ),
+          child: Row(children: [
+            Icon(icone, color: couleurIcone, size: icone == Icons.circle ? 12 : 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(color: CargoColors.muted, fontSize: 12)),
+                  Text(
+                    valeur ?? indication,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: valeur == null ? CargoColors.muted : CargoColors.text,
                     ),
-                    Text(
-                      valeur ?? indication,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: valeur == null
-                            ? CargoColors.muted
-                            : CargoColors.text,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: CargoColors.muted),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: CargoColors.muted),
+          ]),
         ),
       ),
     );
@@ -512,31 +426,24 @@ class _ChoixLieuSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: 12),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(titre, style: CargoTheme.display(18)),
-          ),
+      child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(titre, style: CargoTheme.display(18)),
+        ),
+        ListTile(
+          leading: const Icon(Icons.map_outlined, color: CargoColors.go),
+          title: const Text('Choisir sur la carte'),
+          onTap: () => Navigator.pop(context, surLaCarte),
+        ),
+        const Divider(color: CargoColors.line),
+        for (final l in lieuxDemo)
           ListTile(
-            leading: const Icon(Icons.map_outlined, color: CargoColors.go),
-            title: const Text('Choisir sur la carte'),
-            onTap: () => Navigator.pop(context, surLaCarte),
+            leading: const Icon(Icons.place_outlined, color: CargoColors.muted),
+            title: Text(l.adresse),
+            onTap: () => Navigator.pop(context, l),
           ),
-          const Divider(color: CargoColors.line),
-          for (final l in lieuxDemo)
-            ListTile(
-              leading: const Icon(
-                Icons.place_outlined,
-                color: CargoColors.muted,
-              ),
-              title: Text(l.adresse),
-              onTap: () => Navigator.pop(context, l),
-            ),
-        ],
-      ),
+      ]),
     );
   }
 }
