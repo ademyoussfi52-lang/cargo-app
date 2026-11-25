@@ -5,13 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 /// Monte l'écran Accueil (sans tuiles de carte) avec une fausse page Offres.
-Future<void> monterAccueil(WidgetTester tester) async {
+/// [verifie] : réponse simulée de la garde « identité vérifiée » avant de publier.
+Future<void> monterAccueil(WidgetTester tester, {bool verifie = true}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
   final router = GoRouter(initialLocation: Routes.accueil, routes: [
-    GoRoute(path: Routes.accueil, builder: (_, _) => const AccueilPage(afficherCarte: false)),
+    GoRoute(
+      path: Routes.accueil,
+      builder: (_, _) => AccueilPage(afficherCarte: false, verifierIdentite: (_) async => verifie),
+    ),
     GoRoute(path: Routes.offres, builder: (_, s) => Text('Offres ${s.uri.queryParameters['filtre']}')),
   ]);
   await tester.pumpWidget(MaterialApp.router(theme: ThemeData.dark(), routerConfig: router));
@@ -89,5 +93,18 @@ void main() {
     await toucher(tester, find.text('Publier le trajet'));
 
     expect(find.textContaining('Trajet publié'), findsOneWidget);
+  });
+
+  testWidgets('Publier sans identité vérifiée ne publie pas', (tester) async {
+    await monterAccueil(tester, verifie: false);
+
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    await toucher(tester, find.byTooltip('Plus de places'));
+    await choisir(tester, 'champ-depart', 'El Manar');
+    await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+    await toucher(tester, find.text('Publier le trajet'));
+
+    expect(find.textContaining('Trajet publié'), findsNothing);
   });
 }
