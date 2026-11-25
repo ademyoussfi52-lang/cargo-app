@@ -18,11 +18,15 @@ const bool kEmulateurs = bool.fromEnvironment('EMULATEURS');
 String get hoteEmulateurs {
   const h = String.fromEnvironment('EMULATEURS_HOTE');
   if (h.isNotEmpty) return h;
-  return !kIsWeb && defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+  return !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? '10.0.2.2'
+      : 'localhost';
 }
 
 const demoOptions = FirebaseOptions(
-  apiKey: 'demo-key',
+  // Fausse clé au FORMAT valide (le SDK Android vérifie « AIza » + 39 caractères).
+  // Elle ne donne accès à rien : elle sert uniquement avec les émulateurs locaux.
+  apiKey: 'AIzaSy000000000000000000000000000000000',
   appId: '1:000000000000:android:0000000000000000',
   messagingSenderId: '000000000000',
   projectId: 'demo-cargo',
@@ -32,7 +36,8 @@ const demoOptions = FirebaseOptions(
 Future<void> brancherEmulateurs() async {
   final h = hoteEmulateurs;
   await FirebaseAuth.instance.useAuthEmulator(h, 9099);
-  FirebaseFunctions.instanceFor(region: 'europe-west1').useFunctionsEmulator(h, 5001);
+  FirebaseFunctions.instanceFor(region: 'europe-west1')
+      .useFunctionsEmulator(h, 5001);
   await FirebaseStorage.instance.useStorageEmulator(h, 9199);
   debugPrint('CarGo : émulateurs Firebase sur $h');
 }

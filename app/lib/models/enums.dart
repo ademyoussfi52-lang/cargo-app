@@ -8,7 +8,8 @@ enum TypeDocument { cin, permis }
 
 /// Conversion enum <-> chaîne stockée dans MongoDB (ex. « EN_ATTENTE »).
 extension EnumJson on Enum {
-  String toJson() => name.replaceAllMapped(RegExp(r'[A-Z]'), (m) => '_${m[0]}').toUpperCase();
+  String toJson() =>
+      name.replaceAllMapped(RegExp(r'[A-Z]'), (m) => '_${m[0]}').toUpperCase();
 }
 
 T enumFromJson<T extends Enum>(List<T> values, String raw) =>
