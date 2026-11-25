@@ -21,6 +21,45 @@ export const monProfil = onCall(opts, async (req) => {
   return { ...u, id };
 });
 
+/** « Hedi Trigui » → « Hedi T. » (on n'affiche pas le nom complet des passagers). */
+const nomCourt = (u: any) => (u ? `${u.prenom} ${String(u.nom ?? "").charAt(0).toUpperCase()}.`.trim() : "Passager");
+
+/**
+ * Profil visible par les autres (écrans « Profil » et « Profil conducteur ») :
+ * jamais le téléphone. Sans `id` → son propre profil.
+ */
+export const profilPublic = onCall(opts, async (req) => {
+  const moi = uid(req);
+  const id: string = req.data?.id || moi;
+  const d = await db();
+  const u: any = await d.collection(COL.utilisateurs).findOne({ _id: id as never });
+  if (!u) throw new HttpsError("not-found", "Profil introuvable.");
+
+  const trajetIds = (await d.collection(COL.trajets).find({ conducteurId: id }, { projection: { _id: 1 } }).toArray())
+    .map((t) => String(t._id));
+  const avis = await d.collection(COL.avis).find({ trajetId: { $in: trajetIds } }).sort({ date: -1 }).limit(20).toArray();
+  const auteurs = await d.collection(COL.utilisateurs)
+    .find({ _id: { $in: avis.map((a) => a.passagerId) as never[] } }).toArray();
+  const parId = new Map(auteurs.map((a: any) => [a._id, a]));
+
+  return {
+    id,
+    nom: u.nom,
+    prenom: u.prenom,
+    estVerifie: !!u.estVerifie,
+    noteMoyenne: u.noteMoyenne ?? 0,
+    nbAvis: u.nbAvis ?? 0,
+    nbTrajets: trajetIds.length,
+    membreDepuis: (u.creeLe ? new Date(u.creeLe) : new Date()).toISOString(),
+    avis: avis.map((a) => ({
+      auteur: nomCourt(parId.get(a.passagerId)),
+      note: a.note,
+      commentaire: a.commentaire ?? "",
+      date: new Date(a.date).toISOString(),
+    })),
+  };
+});
+
 /** 1re publication : enregistre les photos (chemins Firebase Storage) et marque le conducteur comme vérifié. */
 export const soumettreDocuments = onCall(opts, async (req) => {
   const id = uid(req);

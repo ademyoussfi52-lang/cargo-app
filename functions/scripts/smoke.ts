@@ -55,6 +55,18 @@ async function main() {
   await appel(passager, "creerAvis", { trajetId, note: 5, commentaire: "Parfait" });
   const profil = await appel(conducteur, "monProfil");
   console.log(`✓ avis créé — note conducteur : ${profil.noteMoyenne} (${profil.nbAvis} avis)`);
+
+  // Profil public du conducteur, vu par le passager (écran « Profil conducteur »)
+  const pub = await appel(passager, "profilPublic", { id: profil.id });
+  if (pub.nbTrajets !== 1) throw new Error(`profilPublic.nbTrajets = ${pub.nbTrajets}, attendu 1`);
+  if (pub.avis.length !== 1 || pub.avis[0].note !== 5 || pub.avis[0].auteur !== "Passager T.") {
+    throw new Error(`profilPublic.avis inattendu : ${JSON.stringify(pub.avis)}`);
+  }
+  if ("telephone" in pub) throw new Error("profilPublic ne doit pas exposer le téléphone");
+  // Sans id : son propre profil
+  const moi = await appel(conducteur, "profilPublic");
+  if (moi.id !== profil.id) throw new Error("profilPublic sans id doit renvoyer son propre profil");
+  console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
   console.log("\nTOUT FONCTIONNE ✅");
 }
 main().catch((e) => { console.error("ÉCHEC ❌", e.message ?? e); process.exit(1); });

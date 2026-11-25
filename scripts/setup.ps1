@@ -13,7 +13,7 @@ if (-not (Test-Cmd "firebase")) { npm install -g firebase-tools }
 dart pub global activate flutterfire_cli
 
 Write-Host "== graphify (graphe du code pour Claude Code) ==" -ForegroundColor Green
-python -m pip install --user --quiet graphifyy
+python -m pip install --user --quiet graphifyy anyio
 $scripts = python -c "import sysconfig;print(sysconfig.get_path('scripts','nt_user'))"
 $userPath = [Environment]::GetEnvironmentVariable("Path","User")
 if ($userPath -notlike "*$scripts*") { [Environment]::SetEnvironmentVariable("Path", "$userPath;$scripts", "User") }
