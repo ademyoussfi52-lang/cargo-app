@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:cargo/core/router/app_router.dart';
+import 'package:cargo/core/theme/app_theme.dart';
 import 'package:cargo/features/trajets/accueil_page.dart';
 import 'package:cargo/features/trajets/itineraire.dart';
+import 'package:cargo/features/trajets/recherche_lieu.dart';
+import 'package:cargo/models/lieu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,10 +18,19 @@ const itineraireTest = Itineraire(
   dureeSecondes: 1080,
 );
 
-/// Monte l'écran Accueil (sans tuiles de carte) avec une fausse page Offres.
+/// Lieu renvoyé par la fausse page Carte.
+const lieuCarte = Lieu(adresse: 'Rue de Marseille, Tunis', latitude: 36.80, longitude: 10.18);
+
+/// Monte l'écran Accueil (sans tuiles de carte) avec de fausses pages Offres et Carte.
 /// [verifie] : réponse simulée de la garde « identité vérifiée » avant de publier.
 /// [itineraire] : faux service d'itinéraire (par défaut : aucune route trouvée).
-Future<void> monterAccueil(WidgetTester tester, {bool verifie = true, ChargeurItineraire? itineraire}) async {
+/// [recherche] : faux service de recherche d'adresse (par défaut : aucun résultat).
+Future<void> monterAccueil(
+  WidgetTester tester, {
+  bool verifie = true,
+  ChargeurItineraire? itineraire,
+  ChercheurLieux? recherche,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -30,31 +42,45 @@ Future<void> monterAccueil(WidgetTester tester, {bool verifie = true, ChargeurIt
         afficherCarte: false,
         verifierIdentite: (_) async => verifie,
         chargerItineraire: itineraire ?? (_, _) async => null,
+        chercherLieux: recherche ?? (_) async => const [],
       ),
     ),
     GoRoute(path: Routes.offres, builder: (_, s) => Text('Offres ${s.uri.queryParameters['filtre']}')),
+    GoRoute(
+      path: Routes.carte,
+      builder: (context, s) => Scaffold(
+        body: TextButton(
+          onPressed: () => context.pop(lieuCarte),
+          child: Text('Fausse carte ${s.uri.queryParameters['pour'] ?? 'depart'}'),
+        ),
+      ),
+    ),
   ]);
-  await tester.pumpWidget(MaterialApp.router(theme: ThemeData.dark(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(theme: CargoTheme.dark, routerConfig: router));
   await tester.pumpAndSettle();
 }
 
+/// Texte affiché dans un champ Départ / Arrivée.
+String texteDuChamp(WidgetTester tester, String champ) =>
+    tester.widget<EditableText>(find.descendant(of: find.byKey(Key(champ)), matching: find.byType(EditableText))).controller.text;
+
+/// Touche le champ puis la suggestion [adresse] (liste juste sous les champs).
 Future<void> choisir(WidgetTester tester, String champ, String adresse) async {
   await tester.tap(find.byKey(Key(champ)));
   await tester.pumpAndSettle();
-  // La liste de la feuille est paresseuse : défiler jusqu'au lieu.
-  await tester.scrollUntilVisible(find.text(adresse), 100, scrollable: find.byType(Scrollable).last);
-  await tester.tap(find.text(adresse));
-  await tester.pumpAndSettle();
+  await toucher(tester, find.byKey(Key('suggestion-$adresse')));
 }
 
 /// Comme [choisir], mais sans `pumpAndSettle` : utile quand un indicateur de calcul tourne.
 Future<void> choisirPendantCalcul(WidgetTester tester, String champ, String adresse) async {
   const anim = Duration(milliseconds: 500);
+  final suggestion = find.byKey(Key('suggestion-$adresse'));
   await tester.tap(find.byKey(Key(champ)));
-  await tester.pump(); // démarre l'animation d'ouverture
+  await tester.pump();
   await tester.pump(anim);
-  await tester.scrollUntilVisible(find.text(adresse), 100, scrollable: find.byType(Scrollable).last);
-  await tester.tap(find.text(adresse));
+  await tester.ensureVisible(suggestion);
+  await tester.pump(anim);
+  await tester.tap(suggestion);
   await tester.pump();
   await tester.pump(anim);
 }
@@ -91,7 +117,7 @@ void main() {
 
     await choisir(tester, 'champ-depart', 'Ariana Centre');
     await choisir(tester, 'champ-arrivee', "SUP'COM, Ariana");
-    expect(find.text('Ariana Centre'), findsOneWidget);
+    expect(texteDuChamp(tester, 'champ-depart'), 'Ariana Centre');
 
     await toucher(tester, find.text('Chercher un trajet'));
 
@@ -134,6 +160,173 @@ void main() {
     await toucher(tester, find.text('Publier le trajet'));
 
     expect(find.textContaining('Trajet publié'), findsNothing);
+  });
+
+  group('Saisie des lieux (sans fenêtre)', () {
+    testWidgets('Toucher un champ : pas de fenêtre, on écrit directement', (tester) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byKey(const Key('suggestions-lieux')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'El');
+      await tester.pumpAndSettle();
+      expect(texteDuChamp(tester, 'champ-depart'), 'El');
+    });
+
+    testWidgets('Les suggestions se filtrent pendant la frappe', (tester) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-arrivee')));
+      await tester.enterText(find.byKey(const Key('champ-arrivee')), 'lac');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('suggestion-Les Berges du Lac 2')), findsOneWidget);
+      expect(find.byKey(const Key('suggestion-La Marsa')), findsNothing);
+    });
+
+    testWidgets('Résultats OpenStreetMap proposés après la frappe', (tester) async {
+      final demandes = <String>[];
+      await monterAccueil(tester, recherche: (texte) async {
+        demandes.add(texte);
+        return [lieuCarte];
+      });
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'marseille');
+      await tester.pump(const Duration(milliseconds: 600)); // attente de fin de frappe
+      await tester.pumpAndSettle();
+
+      expect(demandes, ['marseille']);
+      await toucher(tester, find.byKey(const Key('suggestion-Rue de Marseille, Tunis')));
+      expect(texteDuChamp(tester, 'champ-depart'), 'Rue de Marseille, Tunis');
+    });
+
+    testWidgets("Aucun lieu trouvé : message qui invite à utiliser l'icône carte", (tester) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'zzzz');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Aucun lieu trouvé'), findsOneWidget);
+    });
+
+    testWidgets('Valider au clavier choisit la première suggestion', (tester) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'marsa');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+
+      expect(texteDuChamp(tester, 'champ-depart'), 'La Marsa');
+    });
+
+    testWidgets("Après le départ, l'arrivée est prête à être écrite", (tester) async {
+      await monterAccueil(tester);
+
+      await choisir(tester, 'champ-depart', 'El Manar');
+
+      final arrivee = tester.widget<EditableText>(
+          find.descendant(of: find.byKey(const Key('champ-arrivee')), matching: find.byType(EditableText)));
+      expect(arrivee.focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('Icône carte visible seulement à droite du champ actif', (tester) async {
+      await monterAccueil(tester);
+      expect(find.byTooltip('Choisir sur la carte'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('champ-arrivee')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: find.byKey(const Key('champ-arrivee')), matching: find.byTooltip('Choisir sur la carte')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Choisir sur la carte'), findsOneWidget);
+    });
+
+    testWidgets("L'icône carte ouvre la carte de l'arrivée et remplit le champ", (tester) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-arrivee')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Choisir sur la carte'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fausse carte arrivee'), findsOneWidget);
+
+      await tester.tap(find.text('Fausse carte arrivee'));
+      await tester.pumpAndSettle();
+      expect(texteDuChamp(tester, 'champ-arrivee'), 'Rue de Marseille, Tunis');
+    });
+
+    testWidgets('Le × vide le champ (curseur gardé) ; il est assez grand pour le doigt', (tester) async {
+      await monterAccueil(tester);
+      await choisir(tester, 'champ-depart', 'El Manar');
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.pumpAndSettle();
+      final effacer = find.byTooltip('Effacer');
+      expect(tester.getSize(effacer).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(effacer).height, greaterThanOrEqualTo(48));
+
+      await tester.tap(effacer);
+      await tester.pumpAndSettle();
+
+      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+      expect(find.byTooltip('Effacer'), findsNothing);
+      expect(find.byKey(const Key('suggestion-La Marsa')), findsOneWidget); // on peut écrire un autre lieu
+    });
+
+    testWidgets('Après le ×, sortir du champ le laisse vide : le lieu est vraiment supprimé', (tester) async {
+      await monterAccueil(tester, itineraire: (_, _) async => itineraireTest);
+      await choisir(tester, 'champ-depart', 'El Manar');
+      await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+      expect(find.byKey(const Key('resume-itineraire')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Effacer'));
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Chercher un trajet')); // toucher ailleurs ferme la saisie
+
+      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+      expect(texteDuChamp(tester, 'champ-arrivee'), 'Les Berges du Lac 2');
+      expect(find.byKey(const Key('resume-itineraire')), findsNothing); // plus de trajet sur la carte
+      expect(find.text('Choisissez un départ et une arrivée.'), findsOneWidget);
+    });
+
+    testWidgets('Vider le champ à la main puis sortir supprime aussi le lieu', (tester) async {
+      await monterAccueil(tester);
+      await choisir(tester, 'champ-depart', 'El Manar');
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.enterText(find.byKey(const Key('champ-depart')), '');
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Chercher un trajet'));
+
+      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+    });
+
+    testWidgets('Quitter le champ sans choisir remet le lieu déjà choisi', (tester) async {
+      await monterAccueil(tester);
+      await choisir(tester, 'champ-depart', 'El Manar');
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'xyz');
+      await tester.pumpAndSettle();
+      await toucher(tester, find.text('Chercher un trajet')); // toucher ailleurs ferme la saisie
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(texteDuChamp(tester, 'champ-depart'), 'El Manar');
+      expect(find.byKey(const Key('suggestions-lieux')), findsNothing);
+    });
   });
 
   group('Itinéraire réel', () {
