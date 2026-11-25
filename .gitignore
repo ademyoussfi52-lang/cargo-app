@@ -24,3 +24,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 functions/.mongo-data/
+
+# graphify : graphe reconstruit par chacun (graphify update .)
+graphify-out/

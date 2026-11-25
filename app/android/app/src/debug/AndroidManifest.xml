@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- DEBUG UNIQUEMENT : autorise le HTTP non chiffré vers les émulateurs Firebase
+         du PC (10.0.2.2). La version release n'est pas concernée. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

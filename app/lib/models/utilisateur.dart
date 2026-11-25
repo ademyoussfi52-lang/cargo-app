@@ -24,13 +24,13 @@ class Utilisateur {
   String get nomComplet => '$prenom $nom';
 
   factory Utilisateur.fromJson(Map<String, dynamic> j) => Utilisateur(
-        id: j['id'] as String,
-        nom: j['nom'] as String,
-        prenom: j['prenom'] as String,
-        telephone: j['telephone'] as String,
-        photo: j['photo'] as String?,
-        estVerifie: (j['estVerifie'] ?? false) as bool,
-        noteMoyenne: ((j['noteMoyenne'] ?? 0) as num).toDouble(),
-        nbAvis: ((j['nbAvis'] ?? 0) as num).toInt(),
-      );
+    id: j['id'] as String,
+    nom: j['nom'] as String,
+    prenom: j['prenom'] as String,
+    telephone: j['telephone'] as String,
+    photo: j['photo'] as String?,
+    estVerifie: (j['estVerifie'] ?? false) as bool,
+    noteMoyenne: ((j['noteMoyenne'] ?? 0) as num).toDouble(),
+    nbAvis: ((j['nbAvis'] ?? 0) as num).toInt(),
+  );
 }

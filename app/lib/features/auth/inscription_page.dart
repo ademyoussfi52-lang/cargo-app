@@ -1,19 +1,225 @@
 // Responsable : Dev A (Adem)
-// Écran : Créer un compte — voir les maquettes (rendu-semaine3) et docs/REPARTITION.md.
+// Écran : Créer un compte (prénom, nom, téléphone, mot de passe).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
+import 'auth_service.dart';
+import 'validateurs.dart';
+import 'widgets/champ_cargo.dart';
 
-class InscriptionPage extends StatelessWidget {
-  const InscriptionPage({super.key});
+class InscriptionPage extends StatefulWidget {
+  const InscriptionPage({super.key, this.auth});
+
+  /// Injectable pour les tests.
+  final AuthService? auth;
+
+  @override
+  State<InscriptionPage> createState() => _InscriptionPageState();
+}
+
+class _InscriptionPageState extends State<InscriptionPage> {
+  final _form = GlobalKey<FormState>();
+  final _prenom = TextEditingController();
+  final _nom = TextEditingController();
+  final _telephone = TextEditingController();
+  final _motDePasse = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _chargement = false;
+  bool _dejaEnvoye = false;
+
+  AuthService get _auth => widget.auth ?? AuthService.instance;
+
+  @override
+  void dispose() {
+    for (final c in [_prenom, _nom, _telephone, _motDePasse, _confirmation]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _creer() async {
+    setState(() => _dejaEnvoye = true);
+    if (!_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _chargement = true);
+    try {
+      await _auth.inscrire(
+        prenom: _prenom.text.trim(),
+        nom: _nom.text.trim(),
+        telephone: _telephone.text,
+        motDePasse: _motDePasse.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Bienvenue ${_prenom.text.trim()} !'),
+          backgroundColor: CargoColors.surface2,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      context.go(Routes.accueil);
+    } on AuthException catch (e) {
+      _erreur(e.message);
+    } catch (_) {
+      _erreur('Une erreur est survenue. Réessayez.');
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  void _erreur(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: CargoColors.surface2,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _retour() =>
+      context.canPop() ? context.pop() : context.go(Routes.connexion);
 
   @override
   Widget build(BuildContext context) {
-    // TODO(Dev A): remplacer ce placeholder par l'écran réel.
-    return const ScreenPlaceholder(
-      title: 'Créer un compte',
-      owner: 'Dev A (Adem)',
-      notes: 'Nom, prénom, téléphone, mot de passe → Firebase Auth puis Backend.creerProfil().',
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: CargoColors.bg,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          tooltip: 'Retour',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          onPressed: _retour,
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: AutofillGroup(
+                child: Form(
+                  key: _form,
+                  autovalidateMode: _dejaEnvoye
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Créer un compte', style: CargoTheme.display(30)),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: CargoColors.text2,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      ChampCargo(
+                        label: 'Prénom',
+                        controller: _prenom,
+                        hint: 'Adem',
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.givenName],
+                        validator: (v) => Validateurs.nom(v, 'prénom'),
+                      ),
+                      const SizedBox(height: 14),
+                      ChampCargo(
+                        label: 'Nom',
+                        controller: _nom,
+                        hint: 'Youssfi',
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.familyName],
+                        validator: (v) => Validateurs.nom(v, 'nom'),
+                      ),
+                      const SizedBox(height: 14),
+                      ChampCargo(
+                        label: 'Numéro de téléphone',
+                        controller: _telephone,
+                        prefixe: '+216',
+                        hint: '22 345 678',
+                        keyboardType: TextInputType.phone,
+                        autofillHints: const [
+                          AutofillHints.telephoneNumberNational,
+                        ],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
+                          LengthLimitingTextInputFormatter(11),
+                        ],
+                        validator: Validateurs.telephone,
+                      ),
+                      const SizedBox(height: 14),
+                      ChampCargo(
+                        label: 'Mot de passe',
+                        controller: _motDePasse,
+                        motDePasse: true,
+                        hint: '6 caractères minimum',
+                        autofillHints: const [AutofillHints.newPassword],
+                        validator: Validateurs.nouveauMotDePasse,
+                      ),
+                      const SizedBox(height: 14),
+                      ChampCargo(
+                        label: 'Confirmer le mot de passe',
+                        controller: _confirmation,
+                        motDePasse: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _creer(),
+                        validator: (v) => v != _motDePasse.text
+                            ? 'Les mots de passe ne correspondent pas.'
+                            : null,
+                      ),
+                      const SizedBox(height: 32),
+                      CargoButton(
+                        label: 'Créer mon compte',
+                        loading: _chargement,
+                        onPressed: _creer,
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'Déjà inscrit ?',
+                            style: TextStyle(
+                              color: CargoColors.muted,
+                              fontSize: 15,
+                            ),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: CargoColors.go,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: _chargement ? null : _retour,
+                            child: const Text(
+                              'Se connecter',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -13,7 +13,9 @@ Future<void> main() async {
       await Firebase.initializeApp(options: demoOptions);
       await brancherEmulateurs();
     } else {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
     }
   } catch (e) {
     // Tant que `flutterfire configure` n'a pas été lancé, l'interface reste utilisable.
