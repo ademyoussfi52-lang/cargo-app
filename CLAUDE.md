@@ -38,6 +38,7 @@ cd app && flutter analyze && flutter test
 cd functions && npm run build
 ```
 Ne jamais déclarer une tâche terminée si une de ces commandes échoue.
+**Formatage : `dart format` uniquement sur les fichiers que tu as modifiés** (ex. `dart format lib/features/profil test/profil_test.dart`), jamais sur tout `lib/` : reformater les fichiers des autres crée des conflits.
 
 ## Conventions de code
 - Interface en **français** (textes, noms de classes métier : `Trajet`, `Demande`, `Avis`, `Utilisateur`…), cohérent avec le diagramme de classes.
