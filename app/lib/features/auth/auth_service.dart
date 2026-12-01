@@ -5,6 +5,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/services/backend.dart';
 
 /// Erreur affichable telle quelle à l'utilisateur.
@@ -46,19 +47,20 @@ class AuthService {
     'invalid-credential' ||
     'wrong-password' ||
     'user-not-found' ||
-    'invalid-email' => 'Numéro ou mot de passe incorrect.',
-    'email-already-in-use' => 'Un compte existe déjà avec ce numéro.',
-    'weak-password' => 'Mot de passe trop faible (6 caractères minimum).',
-    'too-many-requests' =>
+    'invalid-email' => tr('Numéro ou mot de passe incorrect.'),
+    'email-already-in-use' => tr('Un compte existe déjà avec ce numéro.'),
+    'weak-password' => tr('Mot de passe trop faible (6 caractères minimum).'),
+    'too-many-requests' => tr(
       'Trop de tentatives. Réessayez dans quelques minutes.',
-    'network-request-failed' => 'Pas de connexion internet.',
-    'user-disabled' => 'Ce compte a été désactivé.',
-    _ => 'Une erreur est survenue ($code).',
+    ),
+    'network-request-failed' => tr('Pas de connexion internet.'),
+    'user-disabled' => tr('Ce compte a été désactivé.'),
+    _ => tr('Une erreur est survenue ({code}).', {'code': code}),
   };
 
   static const delaiMax = Duration(seconds: 20);
-  static const _horsDelai = AuthException(
-    'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.',
+  static AuthException get _horsDelai => AuthException(
+    tr('Le serveur ne répond pas. Vérifiez votre connexion et réessayez.'),
   );
 
   /// Évite qu'un appel réseau bloque l'écran indéfiniment.
@@ -69,8 +71,8 @@ class AuthService {
     try {
       return FirebaseAuth.instance;
     } catch (_) {
-      throw const AuthException(
-        'Serveur indisponible : Firebase n\'est pas configuré.',
+      throw AuthException(
+        tr('Serveur indisponible : Firebase n\'est pas configuré.'),
       );
     }
   }
@@ -88,7 +90,7 @@ class AuthService {
     required String motDePasse,
   }) async {
     final tel = normaliserTelephone(telephone);
-    if (tel == null) throw const AuthException('Numéro de téléphone invalide.');
+    if (tel == null) throw AuthException(tr('Numéro de téléphone invalide.'));
     try {
       await _avecDelai(
         _auth.signInWithEmailAndPassword(
@@ -110,7 +112,7 @@ class AuthService {
     required String motDePasse,
   }) async {
     final tel = normaliserTelephone(telephone);
-    if (tel == null) throw const AuthException('Numéro de téléphone invalide.');
+    if (tel == null) throw AuthException(tr('Numéro de téléphone invalide.'));
     try {
       final cred = await _avecDelai(
         _auth.createUserWithEmailAndPassword(
@@ -138,8 +140,10 @@ class AuthService {
       );
     } catch (e, pile) {
       debugPrint('creerProfil a échoué : $e\n$pile');
-      throw const AuthException(
-        'Compte créé, mais le profil n\'a pas pu être enregistré. Réessayez.',
+      throw AuthException(
+        tr(
+          'Compte créé, mais le profil n\'a pas pu être enregistré. Réessayez.',
+        ),
       );
     }
   }

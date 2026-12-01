@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -186,12 +187,12 @@ class OffresPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Offres de trajet', style: CargoTheme.display(22)),
+              Text(tr('Offres de trajet'), style: CargoTheme.display(22)),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Toutes')),
-                  ButtonSegment(value: true, label: Text('Pour mon trajet')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('Toutes'))),
+                  ButtonSegment(value: true, label: Text(tr('Pour mon trajet'))),
                 ],
                 selected: {pourMonTrajet},
                 showSelectedIcon: false,
@@ -211,7 +212,7 @@ class OffresPage extends StatelessWidget {
               ],
               const SizedBox(height: 12),
               Text(
-                '${liste.length} offre${liste.length > 1 ? 's' : ''}',
+                liste.length > 1 ? tr('{n} offres', {'n': liste.length}) : tr('{n} offre', {'n': liste.length}),
                 key: const Key('nb-offres'),
                 style: const TextStyle(color: CargoColors.muted),
               ),
@@ -278,7 +279,7 @@ class _RechercheResume extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => context.go(Routes.accueil),
-            child: const Text('Modifier'),
+            child: Text(tr('Modifier')),
           ),
         ],
       ),
@@ -304,21 +305,21 @@ class _AucuneOffre extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             pourMonTrajet
-                ? 'Aucune offre pour votre trajet'
-                : 'Aucune offre pour le moment',
+                ? tr('Aucune offre pour votre trajet')
+                : tr('Aucune offre pour le moment'),
             style: CargoTheme.display(16),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Essayez une autre heure ou un autre point de départ.',
+          Text(
+            tr('Essayez une autre heure ou un autre point de départ.'),
             style: TextStyle(color: CargoColors.muted),
             textAlign: TextAlign.center,
           ),
           if (pourMonTrajet) ...[
             const SizedBox(height: 20),
             CargoButton(
-              label: 'Modifier la recherche',
+              label: tr('Modifier la recherche'),
               outlined: true,
               onPressed: () => context.go(Routes.accueil),
             ),

@@ -2,6 +2,7 @@
 // Contenu commun aux écrans « Mon profil » et « Profil conducteur » (maquette semaine 3).
 import 'package:flutter/material.dart';
 
+import '../../../core/i18n/langue.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/cargo_widgets.dart';
 import '../profil_public.dart';
@@ -55,8 +56,10 @@ class _ProfilChargeurState extends State<ProfilChargeur> {
                     color: CargoColors.muted,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Le profil n\'a pas pu être chargé. Vérifiez votre connexion.',
+                  Text(
+                    tr(
+                      'Le profil n\'a pas pu être chargé. Vérifiez votre connexion.',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: CargoColors.text2,
@@ -68,7 +71,7 @@ class _ProfilChargeurState extends State<ProfilChargeur> {
                   SizedBox(
                     width: 200,
                     child: CargoButton(
-                      label: 'Réessayer',
+                      label: tr('Réessayer'),
                       outlined: true,
                       onPressed: _recharger,
                     ),
@@ -99,8 +102,8 @@ class ProfilVue extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = profil;
     final depuis = p.nbTrajets > 0
-        ? 'Conducteur depuis ${p.membreDepuis.year}'
-        : 'Membre depuis ${p.membreDepuis.year}';
+        ? tr('Conducteur depuis {annee}', {'annee': p.membreDepuis.year})
+        : tr('Membre depuis {annee}', {'annee': p.membreDepuis.year});
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
@@ -108,7 +111,7 @@ class ProfilVue extends StatelessWidget {
         // En-tête
         Center(
           child: Semantics(
-            label: 'Photo de profil de ${p.nomComplet}',
+            label: tr('Photo de profil de {nom}', {'nom': p.nomComplet}),
             child: CircleAvatar(
               radius: 64,
               backgroundColor: CargoColors.go,
@@ -149,17 +152,20 @@ class ProfilVue extends StatelessWidget {
               Expanded(
                 child: _Chiffre(
                   valeur: p.noteTexte,
-                  libelle: 'Note moyenne',
+                  libelle: tr('Note moyenne'),
                   accent: true,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _Chiffre(valeur: '${p.nbAvis}', libelle: 'Avis'),
+                child: _Chiffre(valeur: '${p.nbAvis}', libelle: tr('Avis')),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _Chiffre(valeur: '${p.nbTrajets}', libelle: 'Trajets'),
+                child: _Chiffre(
+                  valeur: '${p.nbTrajets}',
+                  libelle: tr('Trajets'),
+                ),
               ),
             ],
           ),
@@ -167,7 +173,7 @@ class ProfilVue extends StatelessWidget {
         const SizedBox(height: 32),
 
         // Avis reçus
-        Text('Avis reçus', style: CargoTheme.display(18)),
+        Text(tr('Avis reçus'), style: CargoTheme.display(18)),
         const SizedBox(height: 14),
         if (p.avis.isEmpty)
           Container(
@@ -177,8 +183,10 @@ class ProfilVue extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: CargoColors.line),
             ),
-            child: const Text(
-              'Pas encore d\'avis. Les passagers peuvent noter un trajet une fois arrivés.',
+            child: Text(
+              tr(
+                'Pas encore d\'avis. Les passagers peuvent noter un trajet une fois arrivés.',
+              ),
               style: TextStyle(
                 color: CargoColors.text2,
                 fontSize: 15,
@@ -209,13 +217,13 @@ class _BadgeVerifie extends StatelessWidget {
         color: const Color(0x222FE07A),
         borderRadius: BorderRadius.circular(99),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.verified_rounded, size: 16, color: CargoColors.go),
           SizedBox(width: 6),
           Text(
-            'Identité vérifiée',
+            tr('Identité vérifiée'),
             style: TextStyle(
               color: CargoColors.go,
               fontSize: 14,
@@ -311,7 +319,7 @@ class _CarteAvis extends StatelessWidget {
                 ),
               ),
               Semantics(
-                label: '${avis.note} étoiles sur 5',
+                label: tr('{n} étoiles sur 5', {'n': avis.note}),
                 excludeSemantics: true,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -1,6 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/i18n/choix_langue.dart';
+import 'core/i18n/langue.dart';
 import 'core/router/app_router.dart';
 import 'core/services/emulateurs.dart';
 import 'core/theme/app_theme.dart';
@@ -21,6 +24,7 @@ Future<void> main() async {
     // Tant que `flutterfire configure` n'a pas été lancé, l'interface reste utilisable.
     debugPrint('Firebase non configuré : $e');
   }
+  await chargerLangue();
   runApp(const CargoApp());
 }
 
@@ -29,11 +33,19 @@ class CargoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'CarGo',
-      debugShowCheckedModeBanner: false,
-      theme: CargoTheme.dark,
-      routerConfig: appRouter,
+    // Changer de langue reconstruit l'app ; en arabe, l'écran passe de droite à gauche.
+    return ValueListenableBuilder(
+      valueListenable: langueApp,
+      builder: (_, langue, _) => MaterialApp.router(
+        title: 'CarGo',
+        debugShowCheckedModeBanner: false,
+        theme: CargoTheme.dark,
+        routerConfig: appRouter,
+        locale: langue.locale,
+        supportedLocales: [for (final l in Langue.values) l.locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (_, enfant) => Retraduire(child: enfant ?? const SizedBox()),
+      ),
     );
   }
 }

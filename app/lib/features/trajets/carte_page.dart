@@ -11,6 +11,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
@@ -134,7 +135,7 @@ class _CartePageState extends State<CartePage> {
               child: Row(
                 children: [
                   IconButton.filledTonal(
-                    tooltip: 'Retour',
+                    tooltip: tr('Retour'),
                     onPressed: () => context.pop(),
                     icon: const Icon(Icons.arrow_back),
                   ),
@@ -157,8 +158,8 @@ class _CartePageState extends State<CartePage> {
                           Expanded(
                             child: Text(
                               _arrivee
-                                  ? "Choisir l'arrivée"
-                                  : 'Choisir le départ',
+                                  ? tr("Choisir l'arrivée")
+                                  : tr('Choisir le départ'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CargoTheme.display(16),
@@ -204,9 +205,9 @@ class _CartePageState extends State<CartePage> {
                         Expanded(
                           child: Text(
                             point == null
-                                ? 'Touchez la carte pour placer le repère.'
+                                ? tr('Touchez la carte pour placer le repère.')
                                 : _recherche
-                                ? "Recherche de l'adresse…"
+                                ? tr("Recherche de l'adresse…")
                                 : _nom ?? adresseDuPoint(point),
                             key: const Key('position-choisie'),
                             maxLines: 2,
@@ -223,7 +224,7 @@ class _CartePageState extends State<CartePage> {
                     ),
                     const SizedBox(height: 16),
                     CargoButton(
-                      label: 'Valider ce point',
+                      label: tr('Valider ce point'),
                       onPressed: point == null || _recherche ? null : _valider,
                     ),
                   ],

@@ -3,6 +3,7 @@
 // Contrat avec Dev B : la page Offres appelle simplement showModePaiementSheet(context, trajet).
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
@@ -29,7 +30,10 @@ Future<ModePaiement?> showModePaiementSheet(
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          'Demande envoyée à ${trajet.conducteurNom} (${libellePaiement(mode)}).',
+          tr('Demande envoyée à {nom} ({mode}).', {
+            'nom': trajet.conducteurNom,
+            'mode': libellePaiement(mode),
+          }),
         ),
       ),
     );
@@ -58,7 +62,7 @@ class _ModePaiementSheetState extends State<ModePaiementSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Mode de paiement', style: CargoTheme.display(24)),
+            Text(tr('Mode de paiement'), style: CargoTheme.display(24)),
             const SizedBox(height: 10),
             Text(
               '${t.conducteurNom} · ${heure(t.dateHeure)} · ${t.depart.adresse} → ${t.arrivee.adresse}',
@@ -67,22 +71,22 @@ class _ModePaiementSheetState extends State<ModePaiementSheet> {
             const SizedBox(height: 20),
             _OptionPaiement(
               icone: Icons.payments_outlined,
-              titre: 'Espèces',
-              sousTitre: 'Payer le conducteur à bord',
+              titre: tr('Espèces'),
+              sousTitre: tr('Payer le conducteur à bord'),
               choisi: _mode == ModePaiement.especes,
               onTap: () => setState(() => _mode = ModePaiement.especes),
             ),
             const SizedBox(height: 12),
             _OptionPaiement(
               icone: Icons.credit_card,
-              titre: 'Carte bancaire',
-              sousTitre: "Paiement sécurisé dans l'appli",
+              titre: tr('Carte bancaire'),
+              sousTitre: tr("Paiement sécurisé dans l'appli"),
               choisi: _mode == ModePaiement.carte,
               onTap: () => setState(() => _mode = ModePaiement.carte),
             ),
             const SizedBox(height: 20),
             CargoButton(
-              label: 'Envoyer la demande',
+              label: tr('Envoyer la demande'),
               onPressed: () => Navigator.pop(context, _mode),
             ),
           ],

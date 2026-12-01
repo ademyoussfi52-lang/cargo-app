@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/services/backend.dart';
 
 enum PieceDoc {
@@ -39,14 +40,12 @@ class VerificationServiceFirebase implements VerificationService {
   @override
   Future<void> envoyer(Map<PieceDoc, Uint8List> photos) async {
     if (photos.length != PieceDoc.values.length) {
-      throw const VerificationException(
-        'Ajoutez les 4 photos (recto et verso).',
-      );
+      throw VerificationException(tr('Ajoutez les 4 photos (recto et verso).'));
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
-      throw const VerificationException(
-        'Connectez-vous pour envoyer vos documents.',
+      throw VerificationException(
+        tr('Connectez-vous pour envoyer vos documents.'),
       );
     }
     try {
@@ -65,8 +64,8 @@ class VerificationServiceFirebase implements VerificationService {
       await Backend.instance.soumettreDocuments(chemins).timeout(_delai);
     } catch (e, pile) {
       debugPrint('Envoi des documents impossible : $e\n$pile');
-      throw const VerificationException(
-        'Envoi impossible. Vérifiez votre connexion et réessayez.',
+      throw VerificationException(
+        tr('Envoi impossible. Vérifiez votre connexion et réessayez.'),
       );
     }
   }

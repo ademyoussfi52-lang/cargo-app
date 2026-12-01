@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/i18n/langue.dart';
 import '../../../core/theme/app_theme.dart';
 
 class ChampCargo extends StatefulWidget {
@@ -117,54 +118,61 @@ class _ChampCargoState extends State<ChampCargo> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              if (widget.prefixe != null) ...[
-                                Text(
-                                  widget.prefixe!,
-                                  style: const TextStyle(
-                                    fontSize: 19,
-                                    color: CargoColors.text,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                              Expanded(
-                                child: TextField(
-                                  controller: widget.controller,
-                                  focusNode: _focus,
-                                  obscureText: widget.motDePasse && _masque,
-                                  keyboardType: widget.keyboardType,
-                                  textInputAction: widget.textInputAction,
-                                  autofillHints: widget.autofillHints,
-                                  inputFormatters: widget.inputFormatters,
-                                  textCapitalization: widget.textCapitalization,
-                                  cursorColor: CargoColors.go,
-                                  style: const TextStyle(
-                                    fontSize: 19,
-                                    color: CargoColors.text,
-                                  ),
-                                  onChanged: field.didChange,
-                                  onSubmitted: widget.onSubmitted,
-                                  // Pas de bordure ni de fond : c'est le conteneur autour qui dessine le champ
-                                  // (le thème global en ajouterait sinon).
-                                  decoration: InputDecoration(
-                                    isCollapsed: true,
-                                    filled: false,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    errorBorder: InputBorder.none,
-                                    disabledBorder: InputBorder.none,
-                                    hintText: widget.hint,
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF4A545E),
+                          // Un numéro (+216 …) se lit de gauche à droite, même en arabe.
+                          Directionality(
+                            textDirection: widget.prefixe != null
+                                ? TextDirection.ltr
+                                : Directionality.of(context),
+                            child: Row(
+                              children: [
+                                if (widget.prefixe != null) ...[
+                                  Text(
+                                    widget.prefixe!,
+                                    style: const TextStyle(
                                       fontSize: 19,
+                                      color: CargoColors.text,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: TextField(
+                                    controller: widget.controller,
+                                    focusNode: _focus,
+                                    obscureText: widget.motDePasse && _masque,
+                                    keyboardType: widget.keyboardType,
+                                    textInputAction: widget.textInputAction,
+                                    autofillHints: widget.autofillHints,
+                                    inputFormatters: widget.inputFormatters,
+                                    textCapitalization:
+                                        widget.textCapitalization,
+                                    cursorColor: CargoColors.go,
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      color: CargoColors.text,
+                                    ),
+                                    onChanged: field.didChange,
+                                    onSubmitted: widget.onSubmitted,
+                                    // Pas de bordure ni de fond : c'est le conteneur autour qui dessine le champ
+                                    // (le thème global en ajouterait sinon).
+                                    decoration: InputDecoration(
+                                      isCollapsed: true,
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      errorBorder: InputBorder.none,
+                                      disabledBorder: InputBorder.none,
+                                      hintText: widget.hint,
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF4A545E),
+                                        fontSize: 19,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -175,8 +183,8 @@ class _ChampCargoState extends State<ChampCargo> {
                       ExcludeFocus(
                         child: IconButton(
                           tooltip: _masque
-                              ? 'Afficher le mot de passe'
-                              : 'Masquer le mot de passe',
+                              ? tr('Afficher le mot de passe')
+                              : tr('Masquer le mot de passe'),
                           onPressed: () => setState(() => _masque = !_masque),
                           icon: Icon(
                             _masque

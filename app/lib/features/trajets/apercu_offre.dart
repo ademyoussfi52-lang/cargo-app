@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
@@ -40,7 +41,7 @@ Future<void> showApercuOffre(
   final choix = await showGeneralDialog<_Choix>(
     context: context,
     barrierDismissible: true, // toucher à côté ferme l'aperçu
-    barrierLabel: "Fermer l'aperçu",
+    barrierLabel: tr("Fermer l'aperçu"),
     barrierColor: Colors.black.withValues(alpha: 0.6),
     transitionDuration: const Duration(milliseconds: 560),
     pageBuilder: (ctx, _, _) => SafeArea(
@@ -108,8 +109,8 @@ String jourTexte(DateTime d, {DateTime? maintenant}) {
     d.month,
     d.day,
   ).difference(DateTime(n.year, n.month, n.day)).inDays;
-  if (ecart == 0) return "Aujourd'hui";
-  if (ecart == 1) return 'Demain';
+  if (ecart == 0) return tr("Aujourd'hui");
+  if (ecart == 1) return tr('Demain');
   return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 }
 
@@ -197,18 +198,20 @@ class _ApercuOffreState extends State<ApercuOffre> {
               _Puce(
                 icone: Icons.event_seat_outlined,
                 texte: places > 1
-                    ? '$places places libres'
-                    : '$places place libre',
+                    ? tr('{n} places libres', {'n': places})
+                    : tr('{n} place libre', {'n': places}),
               ),
               _Puce(
                 icone: Icons.payments_outlined,
-                texte: '${t.prixParPlace.toStringAsFixed(0)} DT / place',
+                texte: tr('{prix} DT / place', {
+                  'prix': t.prixParPlace.toStringAsFixed(0),
+                }),
               ),
             ],
           ),
           const SizedBox(height: 22),
           CargoButton(
-            label: 'Demander une place',
+            label: tr('Demander une place'),
             onPressed: widget.onDemander,
           ),
         ],
@@ -226,8 +229,11 @@ class _Conducteur extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = trajet;
     final note = t.conducteurNbAvis == 0
-        ? 'Nouveau conducteur'
-        : '★ ${t.conducteurNote.toStringAsFixed(1).replaceAll('.', ',')} · ${t.conducteurNbAvis} avis';
+        ? tr('Nouveau conducteur')
+        : tr('★ {note} · {n} avis', {
+            'note': t.conducteurNote.toStringAsFixed(1).replaceAll('.', ','),
+            'n': t.conducteurNbAvis,
+          });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -276,9 +282,9 @@ class _Conducteur extends StatelessWidget {
             ),
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.chevron_right),
-            label: const Text(
-              'Voir le profil',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            label: Text(
+              tr('Voir le profil'),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
         ),

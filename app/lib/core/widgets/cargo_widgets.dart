@@ -2,6 +2,7 @@
 // FICHIER PARTAGÉ — modifications via une PR dédiée.
 import 'package:flutter/material.dart';
 
+import '../i18n/langue.dart';
 import '../../models/trajet.dart';
 import '../theme/app_theme.dart';
 
@@ -38,7 +39,7 @@ class CargoButton extends StatelessWidget {
           disabledBackgroundColor: CargoColors.go.withValues(alpha: 0.55),
         ),
         child: Semantics(
-          label: 'Chargement',
+          label: tr('Chargement'),
           child: const SizedBox(
             width: 22,
             height: 22,
@@ -135,14 +136,17 @@ class OfferCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isMine ? 'Votre offre' : trajet.conducteurNom,
+                        isMine ? tr('Votre offre') : trajet.conducteurNom,
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
-                        '★ ${trajet.conducteurNote.toStringAsFixed(1)} · ${trajet.conducteurNbAvis} avis',
+                        tr('★ {note} · {n} avis', {
+                          'note': trajet.conducteurNote.toStringAsFixed(1),
+                          'n': trajet.conducteurNbAvis,
+                        }),
                         style: const TextStyle(
                           color: CargoColors.go,
                           fontSize: 13,
@@ -156,7 +160,10 @@ class OfferCard extends StatelessWidget {
                   children: [
                     Text(heure, style: CargoTheme.display(17)),
                     Text(
-                      '${trajet.placesLibres} places · ${trajet.prixParPlace.toStringAsFixed(0)} DT',
+                      tr('{places} places · {prix} DT', {
+                        'places': trajet.placesLibres,
+                        'prix': trajet.prixParPlace.toStringAsFixed(0),
+                      }),
                       style: const TextStyle(
                         color: CargoColors.muted,
                         fontSize: 13,
@@ -207,7 +214,7 @@ class ScreenPlaceholder extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'À développer par : $owner',
+                tr('À développer par : {dev}', {'dev': owner}),
                 style: const TextStyle(color: CargoColors.go),
               ),
               if (notes.isNotEmpty) ...[

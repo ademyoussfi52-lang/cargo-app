@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -306,7 +307,7 @@ class _AccueilPageState extends State<AccueilPage> {
 
   bool _lieuxValides() {
     if (_depart != null && _arrivee != null) return true;
-    _message('Choisissez un départ et une arrivée.');
+    _message(tr('Choisissez un départ et une arrivée.'));
     return false;
   }
 
@@ -320,13 +321,13 @@ class _AccueilPageState extends State<AccueilPage> {
     if (!_lieuxValides()) return;
     final prix = double.tryParse(_prix.text.replaceAll(',', '.'));
     if (prix == null || prix < 0) {
-      _message('Indiquez un prix valide.');
+      _message(tr('Indiquez un prix valide.'));
       return;
     }
     // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
     if (!await widget.verifierIdentite(context) || !mounted) return;
     // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...).
-    _message('Trajet publié : ${_depart!.adresse} → ${_arrivee!.adresse} (démo)');
+    _message(tr('Trajet publié : {depart} → {arrivee} (démo)', {'depart': _depart!.adresse, 'arrivee': _arrivee!.adresse}));
   }
 
   void _message(String texte) {
@@ -425,12 +426,12 @@ class _AccueilPageState extends State<AccueilPage> {
         ),
       ),
       const SizedBox(height: 16),
-      Text(publier ? 'Proposez un trajet' : 'Où allez-vous ?', style: CargoTheme.display(22)),
+      Text(publier ? tr('Proposez un trajet') : tr('Où allez-vous ?'), style: CargoTheme.display(22)),
       const SizedBox(height: 16),
       SegmentedButton<ModeAccueil>(
-        segments: const [
-          ButtonSegment(value: ModeAccueil.chercher, icon: Icon(Icons.search), label: Text('Chercher')),
-          ButtonSegment(value: ModeAccueil.publier, icon: Icon(Icons.add_road), label: Text('Publier')),
+        segments: [
+          ButtonSegment(value: ModeAccueil.chercher, icon: Icon(Icons.search), label: Text(tr('Chercher'))),
+          ButtonSegment(value: ModeAccueil.publier, icon: Icon(Icons.add_road), label: Text(tr('Publier'))),
         ],
         selected: {_mode},
         showSelectedIcon: false,
@@ -471,7 +472,7 @@ class _AccueilPageState extends State<AccueilPage> {
       _Tuile(
         icone: Icons.schedule,
         couleurIcone: CargoColors.amber,
-        label: publier ? 'Départ le' : 'Partir vers',
+        label: publier ? tr('Départ le') : tr('Partir vers'),
         valeur: _formatDateHeure(_dateHeure),
         onTap: _choisirDateHeure,
       ),
@@ -485,14 +486,14 @@ class _AccueilPageState extends State<AccueilPage> {
               key: const Key('champ-prix'),
               controller: _prix,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Prix / place', suffixText: 'DT'),
+              decoration: InputDecoration(labelText: tr('Prix / place'), suffixText: tr('DT')),
             ),
           ),
         ]),
       ],
       const SizedBox(height: 20),
       CargoButton(
-        label: publier ? 'Publier le trajet' : 'Chercher un trajet',
+        label: publier ? tr('Publier le trajet') : tr('Chercher un trajet'),
         onPressed: publier ? _publier : _chercher,
       ),
     ];
@@ -502,7 +503,7 @@ class _AccueilPageState extends State<AccueilPage> {
     final texte = depart ? _texteDepart : _texteArrivee;
     return _ChampSaisie(
       key: Key(depart ? 'champ-depart' : 'champ-arrivee'),
-      label: depart ? 'Départ' : 'Arrivée',
+      label: depart ? tr('Départ') : tr('Arrivée'),
       icone: depart ? Icons.emoji_people : Icons.flag,
       couleur: depart ? CargoColors.go : CargoColors.blue,
       controller: texte,
@@ -528,16 +529,16 @@ class _AccueilPageState extends State<AccueilPage> {
       ),
       child: Row(children: [
         IconButton(
-          tooltip: 'Moins de places',
+          tooltip: tr('Moins de places'),
           onPressed: _places > 1 ? () => setState(() => _places--) : null,
           icon: const Icon(Icons.remove),
         ),
         Expanded(
-          child: Text('$_places place${_places > 1 ? 's' : ''}',
+          child: Text(_places > 1 ? tr('{n} places', {'n': _places}) : tr('{n} place', {'n': _places}),
               key: const Key('nb-places'), textAlign: TextAlign.center),
         ),
         IconButton(
-          tooltip: 'Plus de places',
+          tooltip: tr('Plus de places'),
           onPressed: _places < 8 ? () => setState(() => _places++) : null,
           icon: const Icon(Icons.add),
         ),
@@ -554,9 +555,9 @@ String _formatDateHeure(DateTime d) {
   final demain = auj.add(const Duration(days: 1));
   bool memeJour(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
   final jour = memeJour(auj)
-      ? "Aujourd'hui"
+      ? tr("Aujourd'hui")
       : memeJour(demain)
-          ? 'Demain'
+          ? tr('Demain')
           : '${deux(d.day)}/${deux(d.month)}';
   return '$jour · ${deux(d.hour)}:${deux(d.minute)}';
 }
@@ -577,13 +578,13 @@ class _ResumeItineraire extends StatelessWidget {
         dimension: 16,
         child: CircularProgressIndicator(strokeWidth: 2, color: CargoColors.go),
       );
-      texte = "Calcul de l'itinéraire…";
+      texte = tr("Calcul de l'itinéraire…");
     } else if (it != null) {
       icone = const Icon(Icons.directions_car, color: CargoColors.go, size: 20);
       texte = it.resume;
     } else {
       icone = const Icon(Icons.info_outline, color: CargoColors.muted, size: 20);
-      texte = "Itinéraire routier indisponible — tracé à vol d'oiseau";
+      texte = tr("Itinéraire routier indisponible — tracé à vol d'oiseau");
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -605,7 +606,7 @@ class _ResumeItineraire extends StatelessWidget {
             ),
           ),
         ),
-        if (it != null) const Text('par la route', style: TextStyle(color: CargoColors.muted, fontSize: 12)),
+        if (it != null) Text(tr('par la route'), style: TextStyle(color: CargoColors.muted, fontSize: 12)),
       ]),
     );
   }
@@ -711,7 +712,7 @@ class _ChampSaisie extends StatelessWidget {
                       const SizedBox(width: 4), // écart avec le texte : on ne touche pas le texte par erreur
                       // Zone de toucher de 48 × 48 (taille minimale recommandée pour un doigt).
                       IconButton(
-                        tooltip: 'Effacer',
+                        tooltip: tr('Effacer'),
                         visualDensity: VisualDensity.standard,
                         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                         onPressed: onEffacer,
@@ -737,7 +738,7 @@ class _BoutonCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Choisir sur la carte',
+      message: tr('Choisir sur la carte'),
       child: Material(
         color: CargoColors.surface2,
         shape: RoundedRectangleBorder(
@@ -799,9 +800,9 @@ class _Suggestions extends StatelessWidget {
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (requete.trim().isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Text('Lieux proposés', style: TextStyle(color: CargoColors.muted, fontSize: 12)),
+                      child: Text(tr('Lieux proposés'), style: TextStyle(color: CargoColors.muted, fontSize: 12)),
                     ),
                   for (final (i, lieu) in lieux.indexed)
                     _LigneSuggestion(
@@ -811,17 +812,17 @@ class _Suggestions extends StatelessWidget {
                       onTap: () => onChoisir(lieu),
                     ),
                   if (rechercheEnCours)
-                    const _LigneInfo(
+                    _LigneInfo(
                       icone: SizedBox.square(
                         dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2, color: CargoColors.go),
                       ),
-                      texte: 'Recherche sur OpenStreetMap…',
+                      texte: tr('Recherche sur OpenStreetMap…'),
                     )
                   else if (lieux.isEmpty)
-                    const _LigneInfo(
+                    _LigneInfo(
                       icone: Icon(Icons.map_outlined, color: CargoColors.muted, size: 20),
-                      texte: "Aucun lieu trouvé — touchez l'icône carte pour le placer vous-même.",
+                      texte: tr("Aucun lieu trouvé — touchez l'icône carte pour le placer vous-même."),
                     ),
                 ]),
               ),

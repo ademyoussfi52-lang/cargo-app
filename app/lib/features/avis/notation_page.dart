@@ -2,6 +2,7 @@
 // Écran « Notez votre trajet » (passager, après un trajet). Maquette : rating.
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
@@ -46,7 +47,7 @@ class _NotationPageState extends State<NotationPage> {
     // TODO(Dev C, étape 3 #20): Backend.instance.creerAvis(widget.trajetId, _note, commentaire).
     setState(() => _envoye = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Merci, votre avis a été envoyé.')),
+      SnackBar(content: Text(tr('Merci, votre avis a été envoyé.'))),
     );
   }
 
@@ -62,7 +63,7 @@ class _NotationPageState extends State<NotationPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: _Badge('Trajet terminé')),
+              Center(child: _Badge(tr('Trajet terminé'))),
               const SizedBox(height: 24),
               Center(
                 child: CircleAvatar(
@@ -97,7 +98,7 @@ class _NotationPageState extends State<NotationPage> {
 
   List<Widget> _formulaire() => [
     Text(
-      'Notez votre trajet',
+      tr('Notez votre trajet'),
       textAlign: TextAlign.center,
       style: CargoTheme.display(26),
     ),
@@ -106,8 +107,11 @@ class _NotationPageState extends State<NotationPage> {
     const SizedBox(height: 16),
     Text(
       _note == 0
-          ? 'Touchez une étoile pour noter'
-          : '${libellesNote[_note]} · $_note sur 5',
+          ? tr('Touchez une étoile pour noter')
+          : tr('{libelle} · {n} sur 5', {
+              'libelle': tr(libellesNote[_note]),
+              'n': _note,
+            }),
       textAlign: TextAlign.center,
       style: TextStyle(
         color: _note == 0 ? CargoColors.muted : CargoColors.go,
@@ -122,14 +126,14 @@ class _NotationPageState extends State<NotationPage> {
       maxLines: 5,
       maxLength: 300,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(
-        hintText: 'Ajouter un commentaire (facultatif)',
+      decoration: InputDecoration(
+        hintText: tr('Ajouter un commentaire (facultatif)'),
         hintStyle: TextStyle(color: CargoColors.muted),
       ),
     ),
     const SizedBox(height: 12),
     CargoButton(
-      label: 'Envoyer mon avis',
+      label: tr('Envoyer mon avis'),
       onPressed: _note == 0 ? null : _envoyer,
     ),
   ];
@@ -148,7 +152,7 @@ class _Etoiles extends StatelessWidget {
         for (var i = 1; i <= 5; i++)
           IconButton(
             key: ValueKey('etoile-$i'),
-            tooltip: '$i sur 5',
+            tooltip: tr('{n} sur 5', {'n': i}),
             iconSize: 44,
             onPressed: () => onChanged(i),
             icon: Icon(
@@ -196,10 +200,13 @@ class _Merci extends StatelessWidget {
       children: [
         const Icon(Icons.check_circle_rounded, color: CargoColors.go, size: 56),
         const SizedBox(height: 16),
-        Text('Merci !', style: CargoTheme.display(26)),
+        Text(tr('Merci !'), style: CargoTheme.display(26)),
         const SizedBox(height: 8),
         Text(
-          'Vous avez donné $note sur 5. Votre avis aide les autres passagers.',
+          tr(
+            'Vous avez donné {n} sur 5. Votre avis aide les autres passagers.',
+            {'n': note},
+          ),
           textAlign: TextAlign.center,
           style: const TextStyle(color: CargoColors.text2, fontSize: 15),
         ),
