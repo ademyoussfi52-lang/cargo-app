@@ -9,6 +9,7 @@ import '../../models/models.dart';
 import 'demande_recue.dart';
 import 'donnees_fictives.dart';
 import 'format.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 class DemandesPage extends StatefulWidget {
   const DemandesPage({super.key, this.demandes});
@@ -106,16 +107,11 @@ class _CarteDemande extends StatelessWidget {
     final d = demande.demande;
     final t = demande.trajet;
     final enAttente = d.statut == StatutDemande.enAttente;
-    return Container(
+    // Carte en verre ; bord vert tant que la demande attend une réponse.
+    return VerreLiquide(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: CargoColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: enAttente ? CargoColors.go : CargoColors.line,
-          width: enAttente ? 1.5 : 1,
-        ),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      couleurBord: enAttente ? CargoColors.go : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -156,8 +152,9 @@ class _CarteDemande extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: CargoColors.surface2,
+              color: CargoColors.verreChamp,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: CargoColors.verreBord),
             ),
             child: Column(
               children: [

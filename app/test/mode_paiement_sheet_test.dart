@@ -5,6 +5,7 @@ import 'package:cargo/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -71,5 +72,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(choisi, isNull);
     expect(find.textContaining('Demande envoyée'), findsNothing);
+  });
+
+  testWidgets('Fenêtre « Mode de paiement » en verre, avec sa poignée', (
+    tester,
+  ) async {
+    await ouvrir(tester, (_) {});
+
+    expect(
+      find.ancestor(
+        of: find.text('Espèces'),
+        matching: find.byWidgetPredicate(
+          (w) => w is VerreLiquide && w.flou > 0,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('poignee-feuille')), findsOneWidget);
   });
 }

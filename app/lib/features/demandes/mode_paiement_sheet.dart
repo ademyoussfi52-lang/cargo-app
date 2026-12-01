@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import 'format.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Ouvre la feuille et renvoie le mode choisi (null si le passager ferme la feuille).
 Future<ModePaiement?> showModePaiementSheet(
@@ -15,14 +16,9 @@ Future<ModePaiement?> showModePaiementSheet(
   Trajet trajet,
 ) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final mode = await showModalBottomSheet<ModePaiement>(
+  // Feuille de verre, ouverte au-dessus de la barre du bas.
+  final mode = await showFeuilleVerre<ModePaiement>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: CargoColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
     builder: (_) => ModePaiementSheet(trajet: trajet),
   );
   if (mode != null) {
@@ -120,11 +116,11 @@ class _OptionPaiement extends StatelessWidget {
       child: Material(
         color: choisi
             ? CargoColors.go.withValues(alpha: 0.08)
-            : CargoColors.surface2,
+            : CargoColors.verreChamp,
         shape: RoundedRectangleBorder(
           borderRadius: rayon,
           side: BorderSide(
-            color: choisi ? CargoColors.go : CargoColors.line,
+            color: choisi ? CargoColors.go : CargoColors.verreBord,
             width: choisi ? 1.5 : 1,
           ),
         ),
