@@ -159,45 +159,29 @@ void main() {
     });
   });
 
-  group('Profil selon le mode', () {
-    Future<void> monterProfil(
-      WidgetTester tester, {
-      required bool infosConducteur,
-    }) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: CargoTheme.dark,
-          home: ProfilPage(
-            infosConducteur: infosConducteur,
-            charger: (_) async => profilTest(),
-            deconnecter: () async {},
+  group('Profil indépendant du mode', () {
+    for (final mode in ModeAccueil.values) {
+      testWidgets('Mode ${mode.name} : toutes les infos sont affichées', (
+        tester,
+      ) async {
+        modeApp.value = mode;
+        addTearDown(() => modeApp.value = ModeAccueil.chercher);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CargoTheme.dark,
+            home: ProfilPage(
+              charger: (_) async => profilTest(),
+              deconnecter: () async {},
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mouhamed Ben Ali'), findsOneWidget);
+        expect(find.text('Note moyenne'), findsOneWidget);
+        expect(find.text('Avis reçus'), findsOneWidget);
+        expect(find.text('Très prudent.'), findsOneWidget);
+      });
     }
-
-    testWidgets('Mode Chercher (passager) : pas de note moyenne ni d’avis', (
-      tester,
-    ) async {
-      await monterProfil(tester, infosConducteur: false);
-
-      expect(find.text('Mouhamed Ben Ali'), findsOneWidget);
-      expect(find.text('Note moyenne'), findsNothing);
-      expect(find.text('Avis'), findsNothing);
-      expect(find.text('Avis reçus'), findsNothing);
-      expect(find.text('Très prudent.'), findsNothing);
-      expect(find.textContaining('Membre depuis'), findsOneWidget);
-    });
-
-    testWidgets('Mode Publier (conducteur) : note moyenne et avis affichés', (
-      tester,
-    ) async {
-      await monterProfil(tester, infosConducteur: true);
-
-      expect(find.text('Note moyenne'), findsOneWidget);
-      expect(find.text('Avis reçus'), findsOneWidget);
-      expect(find.text('Très prudent.'), findsOneWidget);
-    });
   });
 }
