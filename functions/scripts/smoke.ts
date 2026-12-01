@@ -118,9 +118,19 @@ async function motDePasseOublie() {
   if (!lien) throw new Error("aucun lien de réinitialisation envoyé");
   console.log("✓ lien « nouveau mot de passe » envoyé (par numéro et par e-mail ; compte inconnu refusé)");
 
-  await fetch(`${AUTH}/accounts:resetPassword?key=demo`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oobCode: lien.oobCode, newPassword: "nouveau123" }),
-  });
+  // Page « Nouveau mot de passe » ouverte par le lien de l'e-mail.
+  const page = `${FN}/pageNouveauMotDePasse?oobCode=${encodeURIComponent(lien.oobCode)}`;
+  const formulaire = await fetch(page);
+  if (!formulaire.ok || !(await formulaire.text()).includes('name="motDePasse"')) throw new Error("page sans formulaire");
+  const envoi = (champs: Record<string, string>) => fetch(page, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(champs),
+  }).then((r) => r.text());
+  if (!(await envoi({ oobCode: lien.oobCode, motDePasse: "nouveau123", confirmation: "autre123" })).includes("ne correspondent pas")) {
+    throw new Error("la page accepte deux mots de passe différents");
+  }
+  if (!(await envoi({ oobCode: lien.oobCode, motDePasse: "nouveau123", confirmation: "nouveau123" })).includes("Mot de passe modifié")) {
+    throw new Error("la page n'a pas changé le mot de passe");
+  }
   if ((await seConnecter("nouveau123")) !== email) throw new Error("le nouveau mot de passe ne marche pas");
   if ((await seConnecter("ancien123")) !== "IDENTIFIANTS_INCORRECTS") throw new Error("l'ancien mot de passe marche encore");
   console.log("✓ nouveau mot de passe choisi via le lien, l'ancien ne marche plus");

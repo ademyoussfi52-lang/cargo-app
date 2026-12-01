@@ -17,7 +17,7 @@ function urlAuth(methode: string): string {
   return `${base}/${methode}?key=${process.env.CLE_API_WEB ?? "cle-emulateur"}`;
 }
 
-async function apiAuth(methode: string, corps: object): Promise<{ ok: boolean; erreur: string }> {
+export async function apiAuth(methode: string, corps: object): Promise<{ ok: boolean; erreur: string }> {
   const r = await fetch(urlAuth(methode), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
   });
@@ -26,7 +26,7 @@ async function apiAuth(methode: string, corps: object): Promise<{ ok: boolean; e
 }
 
 /** Garde les 8 chiffres d'un numéro tunisien (même règle que l'app), sinon null. */
-function huitChiffres(saisie: unknown): string | null {
+export function huitChiffres(saisie: unknown): string | null {
   let c = String(saisie ?? "").replace(/\D/g, "");
   if (c.startsWith("00216")) c = c.slice(5);
   if (c.length === 11 && c.startsWith("216")) c = c.slice(3);
@@ -35,17 +35,17 @@ function huitChiffres(saisie: unknown): string | null {
 
 /** « 22345678 » → « +216 22 345 678 » (format enregistré dans le profil). */
 const telAffiche = (t: string) => `+216 ${t.slice(0, 2)} ${t.slice(2, 5)} ${t.slice(5)}`;
-const estEmail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s);
+export const estEmail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s);
 /** « adem.youssfi@gmail.com » → « a•••@gmail.com » */
-const masquer = (email: string) => `${email.charAt(0)}•••@${email.split("@")[1]}`;
+export const masquer = (email: string) => `${email.charAt(0)}•••@${email.split("@")[1]}`;
 /** Anciens comptes : identifiant interne sans vraie boîte e-mail. */
-const emailInterne = (email?: string) => !email || email.endsWith("@cargo.tn");
+export const emailInterne = (email?: string) => !email || email.endsWith("@cargo.tn");
 
 /**
  * Compte Firebase de ce numéro. Ignore les profils dont le compte n'existe plus
  * (en local, l'émulateur Auth oublie les comptes à chaque redémarrage, MongoDB non).
  */
-async function compteDuTelephone(t: string): Promise<UserRecord | null> {
+export async function compteDuTelephone(t: string): Promise<UserRecord | null> {
   const profils = await (await db()).collection(COL.utilisateurs).find({ telephone: telAffiche(t) }).toArray();
   for (const p of profils) {
     try {
@@ -107,26 +107,7 @@ export const connexionTelephone = onCall(opts, async (req) => {
   }
   return { jeton: await getAuth().createCustomToken(compte.uid) };
 });
-
-/** Mot de passe oublié : Firebase envoie le lien à l'e-mail du compte (trouvé par numéro ou e-mail). */
-export const demanderNouveauMotDePasse = onCall(opts, async (req) => {
-  const saisie = String(req.data?.identifiant ?? "").trim().toLowerCase();
-  let compte: UserRecord | null = null;
-  if (estEmail(saisie)) {
-    compte = await getAuth().getUserByEmail(saisie).catch((e: any) => {
-      if (e?.code === "auth/user-not-found") return null;
-      throw e;
-    });
-  } else {
-    const t = huitChiffres(saisie);
-    if (t) compte = await compteDuTelephone(t);
-  }
-  if (!compte) throw new HttpsError("not-found", "COMPTE_INTROUVABLE");
-  if (emailInterne(compte.email)) throw new HttpsError("failed-precondition", "AUCUN_EMAIL");
-  const r = await apiAuth("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: compte.email });
-  if (!r.ok) throw new HttpsError("internal", "ENVOI_IMPOSSIBLE");
-  return { email: masquer(compte.email!) };
-});
+// Mot de passe oublié : voir mot-de-passe.ts.
 
 export const creerProfil = onCall(opts, async (req) => {
   const id = uid(req);
