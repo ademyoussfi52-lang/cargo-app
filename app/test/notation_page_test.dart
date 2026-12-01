@@ -4,6 +4,7 @@ import 'package:cargo/features/demandes/donnees_fictives.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -59,5 +60,19 @@ void main() {
     expect(find.text('Merci !'), findsOneWidget);
     expect(find.textContaining('5 sur 5'), findsOneWidget);
     expect(find.text('Envoyer mon avis'), findsNothing);
+  });
+
+  testWidgets('Badge et bloc des étoiles en verre', (tester) async {
+    await afficher(tester);
+
+    for (final texte in ['TRAJET TERMINÉ', 'Touchez une étoile pour noter']) {
+      expect(
+        find.ancestor(
+          of: find.text(texte),
+          matching: find.byType(VerreLiquide),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }

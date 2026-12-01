@@ -8,6 +8,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import '../demandes/donnees_fictives.dart';
 import '../demandes/format.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Libellé affiché sous les étoiles (index = note).
 const libellesNote = [
@@ -103,20 +104,29 @@ class _NotationPageState extends State<NotationPage> {
       style: CargoTheme.display(26),
     ),
     const SizedBox(height: 20),
-    _Etoiles(note: _note, onChanged: (n) => setState(() => _note = n)),
-    const SizedBox(height: 16),
-    Text(
-      _note == 0
-          ? tr('Touchez une étoile pour noter')
-          : tr('{libelle} · {n} sur 5', {
-              'libelle': tr(libellesNote[_note]),
-              'n': _note,
-            }),
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        color: _note == 0 ? CargoColors.muted : CargoColors.go,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
+    // Les étoiles et leur libellé dans une carte de verre.
+    VerreLiquide(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      child: Column(
+        children: [
+          _Etoiles(note: _note, onChanged: (n) => setState(() => _note = n)),
+          const SizedBox(height: 16),
+          Text(
+            _note == 0
+                ? tr('Touchez une étoile pour noter')
+                : tr('{libelle} · {n} sur 5', {
+                    'libelle': tr(libellesNote[_note]),
+                    'n': _note,
+                  }),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _note == 0 ? CargoColors.text2 : CargoColors.go,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     ),
     const SizedBox(height: 24),
@@ -171,12 +181,11 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Pastille de verre, texte vert.
+    return VerreLiquide(
+      ombre: false,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: CargoColors.go.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(20)),
       child: Text(
         texte.toUpperCase(),
         style: const TextStyle(

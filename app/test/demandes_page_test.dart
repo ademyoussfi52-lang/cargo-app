@@ -7,6 +7,7 @@ import 'package:cargo/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -128,4 +129,22 @@ void main() {
       expect(margeBasListe(tester), greaterThanOrEqualTo(100));
     },
   );
+
+  testWidgets('Carte de demande en verre, bord vert si en attente', (
+    tester,
+  ) async {
+    await afficher(tester, [
+      demande('1', 'Hedi Trigui', StatutDemande.enAttente),
+      demande('2', 'Youssef Jmail', StatutDemande.acceptee),
+    ]);
+    await tester.pumpAndSettle();
+
+    VerreLiquide carteDe(String nom) => tester.widget<VerreLiquide>(
+      find
+          .ancestor(of: find.text(nom), matching: find.byType(VerreLiquide))
+          .first,
+    );
+    expect(carteDe('Hedi Trigui').couleurBord, CargoColors.go);
+    expect(carteDe('Youssef Jmail').couleurBord, isNull);
+  });
 }
