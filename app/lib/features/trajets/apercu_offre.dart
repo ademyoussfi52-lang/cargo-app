@@ -1,6 +1,7 @@
 // Responsable : Dev B (Mouhamed Ali)
-// Aperçu d'une offre, qui monte du bas quand le passager touche une offre :
-// le trajet (mini-carte, itinéraire, heure, places, prix) et le conducteur (note, lien vers son profil).
+// Aperçu d'une offre (choix de l'équipe : « pop élastique ») : une fenêtre jaillit depuis l'offre
+// touchée, grossit un peu trop puis se pose. Elle montre le trajet (mini-carte, itinéraire, heure,
+// places, prix) et le conducteur (note, lien vers son profil). On la ferme en touchant à côté.
 // Le paiement (Dev C) n'arrive qu'avec « Demander une place ».
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -16,35 +17,67 @@ import 'itineraire.dart';
 
 enum _Choix { profil, demander }
 
-/// Ouvre l'aperçu. « Voir le profil » ouvre le profil du conducteur, puis revient à l'aperçu ;
+/// Courbe du « pop élastique » : dépasse sa taille (~10 %) puis se pose.
+const courbePop = Cubic(0.3, 1.6, 0.5, 1);
+
+/// Ouvre l'aperçu. [origine] = point de l'écran d'où la fenêtre jaillit (l'offre touchée).
+/// « Voir le profil » ouvre le profil du conducteur, puis revient à l'aperçu ;
 /// « Demander une place » ouvre la fenêtre « Mode de paiement ».
 Future<void> showApercuOffre(
   BuildContext context,
   Trajet trajet, {
+  Offset? origine,
   bool afficherCarte = true,
   ChargeurItineraire chargerItineraire = itineraireOsrm,
 }) async {
-  final choix = await showModalBottomSheet<_Choix>(
+  final ecran = MediaQuery.sizeOf(context);
+  final alignement = origine == null
+      ? Alignment.center
+      : Alignment(
+          (origine.dx / ecran.width * 2 - 1).clamp(-1.0, 1.0),
+          (origine.dy / ecran.height * 2 - 1).clamp(-1.0, 1.0),
+        );
+  final choix = await showGeneralDialog<_Choix>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: CargoColors.surface,
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 380),
-      reverseDuration: Duration(milliseconds: 240),
+    barrierDismissible: true, // toucher à côté ferme l'aperçu
+    barrierLabel: "Fermer l'aperçu",
+    barrierColor: Colors.black.withValues(alpha: 0.6),
+    transitionDuration: const Duration(milliseconds: 560),
+    pageBuilder: (ctx, _, _) => SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: Material(
+            color: CargoColors.surface,
+            elevation: 12,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: ApercuOffre(
+              trajet: trajet,
+              afficherCarte: afficherCarte,
+              chargerItineraire: chargerItineraire,
+              onVoirProfil: () => Navigator.pop(ctx, _Choix.profil),
+              onDemander: () => Navigator.pop(ctx, _Choix.demander),
+            ),
+          ),
+        ),
+      ),
     ),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-    ),
-    builder: (ctx) => ApercuOffre(
-      trajet: trajet,
-      afficherCarte: afficherCarte,
-      chargerItineraire: chargerItineraire,
-      onVoirProfil: () => Navigator.pop(ctx, _Choix.profil),
-      onDemander: () => Navigator.pop(ctx, _Choix.demander),
+    transitionBuilder: (_, anim, _, child) => FadeTransition(
+      opacity: CurvedAnimation(
+        parent: anim,
+        curve: const Interval(0, 0.2),
+        reverseCurve: Curves.easeIn,
+      ),
+      child: ScaleTransition(
+        alignment: alignement,
+        scale: CurvedAnimation(
+          parent: anim,
+          curve: courbePop,
+          reverseCurve: Curves.easeInCubic,
+        ),
+        child: child,
+      ),
     ),
   );
   if (!context.mounted) return;
@@ -55,6 +88,7 @@ Future<void> showApercuOffre(
         await showApercuOffre(
           context,
           trajet,
+          origine: origine,
           afficherCarte: afficherCarte,
           chargerItineraire: chargerItineraire,
         );
@@ -118,68 +152,66 @@ class _ApercuOffreState extends State<ApercuOffre> {
   Widget build(BuildContext context) {
     final t = widget.trajet;
     final places = t.placesLibres;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Conducteur(trajet: t, onVoirProfil: widget.onVoirProfil),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: SizedBox(
-                height: 170,
-                child: widget.afficherCarte
-                    ? _MiniCarte(trajet: t, itineraire: _itineraire)
-                    : const ColoredBox(color: CargoColors.surface2),
-              ),
+    // La fenêtre prend la hauteur de son contenu : elle s'arrête juste après le bouton.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Conducteur(trajet: t, onVoirProfil: widget.onVoirProfil),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 170,
+              child: widget.afficherCarte
+                  ? _MiniCarte(trajet: t, itineraire: _itineraire)
+                  : const ColoredBox(color: CargoColors.surface2),
             ),
-            const SizedBox(height: 16),
-            Text(
-              '${t.depart.adresse} → ${t.arrivee.adresse}',
-              style: CargoTheme.display(17),
-            ),
-            if (_itineraire != null) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(Icons.route, size: 16, color: CargoColors.go),
-                  const SizedBox(width: 6),
-                  Text(
-                    _itineraire!.resume,
-                    style: const TextStyle(color: CargoColors.text2),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '${t.depart.adresse} → ${t.arrivee.adresse}',
+            style: CargoTheme.display(17),
+          ),
+          if (_itineraire != null) ...[
+            const SizedBox(height: 6),
+            Row(
               children: [
-                _Puce(icone: Icons.event, texte: jourTexte(t.dateHeure)),
-                _Puce(
-                  icone: Icons.event_seat_outlined,
-                  texte: places > 1
-                      ? '$places places libres'
-                      : '$places place libre',
-                ),
-                _Puce(
-                  icone: Icons.payments_outlined,
-                  texte: '${t.prixParPlace.toStringAsFixed(0)} DT / place',
+                const Icon(Icons.route, size: 16, color: CargoColors.go),
+                const SizedBox(width: 6),
+                Text(
+                  _itineraire!.resume,
+                  style: const TextStyle(color: CargoColors.text2),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            CargoButton(
-              label: 'Demander une place',
-              onPressed: widget.onDemander,
-            ),
           ],
-        ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Puce(icone: Icons.event, texte: jourTexte(t.dateHeure)),
+              _Puce(
+                icone: Icons.event_seat_outlined,
+                texte: places > 1
+                    ? '$places places libres'
+                    : '$places place libre',
+              ),
+              _Puce(
+                icone: Icons.payments_outlined,
+                texte: '${t.prixParPlace.toStringAsFixed(0)} DT / place',
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          CargoButton(
+            label: 'Demander une place',
+            onPressed: widget.onDemander,
+          ),
+        ],
       ),
     );
   }

@@ -223,13 +223,23 @@ class OffresPage extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 24),
                         itemCount: liste.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, i) => OfferCard(
-                          trajet: liste[i],
-                          onTap: () => showApercuOffre(
-                            context,
-                            liste[i],
-                            afficherCarte: afficherCarte,
-                            chargerItineraire: chargerItineraire,
+                        itemBuilder: (_, i) => Builder(
+                          builder: (carte) => OfferCard(
+                            trajet: liste[i],
+                            onTap: () {
+                              // L'aperçu jaillit du centre de l'offre touchée.
+                              final box =
+                                  carte.findRenderObject() as RenderBox?;
+                              showApercuOffre(
+                                context,
+                                liste[i],
+                                origine: box?.localToGlobal(
+                                  box.size.center(Offset.zero),
+                                ),
+                                afficherCarte: afficherCarte,
+                                chargerItineraire: chargerItineraire,
+                              );
+                            },
                           ),
                         ),
                       ),

@@ -88,6 +88,30 @@ void main() {
     expect(find.text('Mode de paiement'), findsNothing);
   });
 
+  testWidgets("L'aperçu est une fenêtre au centre, pas une feuille du bas", (
+    tester,
+  ) async {
+    await monterOffres(tester);
+
+    await tester.tap(find.text('Sami Trabelsi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Demander une place'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byIcon(Icons.close), findsNothing);
+  });
+
+  testWidgets("Toucher en dehors de l'aperçu le ferme", (tester) async {
+    await monterOffres(tester);
+
+    await tester.tap(find.text('Sami Trabelsi'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Demander une place'), findsNothing);
+  });
+
   testWidgets(
     "« Demander une place » dans l'aperçu ouvre « Mode de paiement »",
     (tester) async {
