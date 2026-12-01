@@ -106,7 +106,12 @@ class ProfilVue extends StatelessWidget {
         : tr('Membre depuis {annee}', {'annee': p.membreDepuis.year});
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        8,
+        24,
+        32 + MediaQuery.paddingOf(context).bottom, // place de la barre du bas
+      ),
       children: [
         // En-tête
         Center(

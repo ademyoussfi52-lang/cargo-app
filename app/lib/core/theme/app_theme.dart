@@ -16,6 +16,11 @@ class CargoColors {
   static const blue = Color(0xFF4C8DFF); // repère d'arrivée
   static const amber = Color(0xFFFFB23F); // heure
   static const danger = Color(0xFFFF5D5D);
+
+  // Verre liquide (voir core/widgets/verre_liquide.dart).
+  static const verreChamp = Color(0x0FFFFFFF); // blanc 6 % : champs, tuiles
+  static const verreBord = Color(0x29FFFFFF); // blanc 16 % : bords fins
+  static const verreActif = Color(0x3DFFFFFF); // blanc 24 % : segment choisi
 }
 
 class CargoTheme {
@@ -46,19 +51,30 @@ class CargoTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: CargoColors.surface2,
-        labelStyle: const TextStyle(color: CargoColors.muted),
+        fillColor: CargoColors.verreChamp,
+        labelStyle: const TextStyle(color: CargoColors.text2),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: CargoColors.line),
+          borderSide: const BorderSide(color: CargoColors.verreBord),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: CargoColors.line),
+          borderSide: const BorderSide(color: CargoColors.verreBord),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: CargoColors.go, width: 1.5),
+        ),
+      ),
+      // Sélecteurs (ex. Toutes / Pour mon trajet) : pilule de verre.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: CargoColors.verreChamp,
+          foregroundColor: CargoColors.text,
+          selectedBackgroundColor: CargoColors.verreActif,
+          selectedForegroundColor: CargoColors.text,
+          side: const BorderSide(color: CargoColors.verreBord),
+          shape: const StadiumBorder(),
         ),
       ),
       navigationBarTheme: const NavigationBarThemeData(

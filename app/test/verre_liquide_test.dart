@@ -1,5 +1,5 @@
 import 'package:cargo/core/theme/app_theme.dart';
-import 'package:cargo/features/trajets/verre_liquide.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +22,15 @@ void main() {
 
     expect(find.text('Où allez-vous ?'), findsOneWidget);
     expect(find.byType(BackdropFilter), findsOneWidget);
+    // Le flou est DERRIÈRE le contenu, pas autour : sinon les tuiles d'une carte
+    // placée dans le verre (aperçu d'une offre) ne s'affichent pas.
+    expect(
+      find.descendant(
+        of: find.byType(BackdropFilter),
+        matching: find.text('Où allez-vous ?'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Sans flou (fond uni) : pas de BackdropFilter, plus léger', (

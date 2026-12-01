@@ -103,8 +103,9 @@ class _TabsScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Accueil : la carte occupe tout le fond, sous la barre de verre (Dev B).
-      extendBody: shell.currentIndex == 0,
+      // La barre de verre flotte par-dessus les pages : elles passent dessous et gardent
+      // en bas une marge de sa hauteur (MediaQuery.paddingOf(context).bottom).
+      extendBody: true,
       body: shell,
       // Onglets selon le mode de l'Accueil (Dev B, features/trajets/barre_onglets.dart) :
       // Chercher → Accueil · Offres · Profil ; Publier → Accueil · Demandes · Profil.

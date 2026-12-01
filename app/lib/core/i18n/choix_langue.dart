@@ -1,46 +1,101 @@
-// FICHIER PARTAGÉ — choix de la langue (fenêtre du bas, bouton compact, ligne de réglage).
+// FICHIER PARTAGÉ — choix de la langue (fenêtre qui jaillit du bouton, bouton compact,
+// ligne de réglage).
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/verre_liquide.dart';
 import 'langue.dart';
 
-/// Ouvre la fenêtre « Langue » et applique le choix tout de suite.
+/// « Pop élastique » : la fenêtre dépasse un peu sa taille puis se pose.
+const _pop = Cubic(0.3, 1.6, 0.5, 1);
+
+/// Ouvre la fenêtre « Langue » (verre liquide), qui jaillit du bouton touché
+/// ([context] = celui du bouton), et applique le choix tout de suite.
 Future<void> showChoixLangue(BuildContext context) {
-  return showModalBottomSheet<void>(
+  final ecran = MediaQuery.sizeOf(context);
+  final bouton = context.findRenderObject() as RenderBox?;
+  final origine = bouton != null && bouton.hasSize
+      ? bouton.localToGlobal(bouton.size.center(Offset.zero))
+      : ecran.center(Offset.zero);
+  final depart = Alignment(
+    (origine.dx / ecran.width * 2 - 1).clamp(-1.0, 1.0),
+    (origine.dy / ecran.height * 2 - 1).clamp(-1.0, 1.0),
+  );
+  return showGeneralDialog<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: CargoColors.surface,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(tr('Langue'), style: CargoTheme.display(24)),
-            const SizedBox(height: 6),
-            Text(
-              tr("Choisissez la langue de l'application."),
-              style: const TextStyle(color: CargoColors.text2, fontSize: 15),
-            ),
-            const SizedBox(height: 20),
-            for (final l in Langue.values) ...[
-              _OptionLangue(
-                langue: l,
-                choisie: l == langueApp.value,
-                onTap: () {
-                  changerLangue(l);
-                  Navigator.of(context).pop();
-                },
+    barrierDismissible: true, // toucher à côté ferme la fenêtre
+    barrierLabel: tr('Langue'),
+    barrierColor: Colors.black.withValues(alpha: 0.6),
+    transitionDuration: const Duration(milliseconds: 480),
+    transitionBuilder: (_, anim, _, child) => FadeTransition(
+      opacity: CurvedAnimation(
+        parent: anim,
+        curve: const Interval(0, 0.2),
+        reverseCurve: Curves.easeIn,
+      ),
+      child: ScaleTransition(
+        alignment: depart,
+        scale: CurvedAnimation(
+          parent: anim,
+          curve: _pop,
+          reverseCurve: Curves.easeInCubic,
+        ),
+        child: child,
+      ),
+    ),
+    pageBuilder: (context, _, _) => SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: VerreLiquide(
+              flou: 22,
+              borderRadius: const BorderRadius.all(Radius.circular(28)),
+              child: Material(
+                type: MaterialType.transparency,
+                child: _ContenuLangue(),
               ),
-              const SizedBox(height: 10),
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     ),
   );
+}
+
+/// Titre, explication et les trois langues.
+class _ContenuLangue extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tr('Langue'), style: CargoTheme.display(24)),
+          const SizedBox(height: 6),
+          Text(
+            tr("Choisissez la langue de l'application."),
+            style: const TextStyle(color: CargoColors.text2, fontSize: 15),
+          ),
+          const SizedBox(height: 20),
+          for (final l in Langue.values) ...[
+            _OptionLangue(
+              langue: l,
+              choisie: l == langueApp.value,
+              onTap: () {
+                changerLangue(l);
+                Navigator.of(context).pop();
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _OptionLangue extends StatelessWidget {
@@ -61,11 +116,11 @@ class _OptionLangue extends StatelessWidget {
       child: Material(
         color: choisie
             ? CargoColors.go.withValues(alpha: 0.10)
-            : CargoColors.surface2,
+            : CargoColors.verreChamp,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: choisie ? CargoColors.go : CargoColors.line,
+            color: choisie ? CargoColors.go : CargoColors.verreBord,
             width: choisie ? 1.5 : 1,
           ),
         ),

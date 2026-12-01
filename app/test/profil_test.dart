@@ -243,4 +243,25 @@ void main() {
       expect(find.text('CONNEXION'), findsOneWidget);
     });
   });
+
+  // La barre du bas (verre) flotte par-dessus la page : la liste passe dessous et
+  // garde en bas une marge de la hauteur de la barre (marge basse du Scaffold).
+  double margeBasListe(WidgetTester t) =>
+      (t.widget<ListView>(find.byType(ListView).first).padding! as EdgeInsets)
+          .bottom;
+
+  testWidgets('Sous la barre du bas : le profil garde la place de la barre', (
+    t,
+  ) async {
+    t.view.padding = FakeViewPadding(bottom: 100 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetPadding);
+    await t.pumpWidget(
+      _app(
+        ProfilPage(charger: (_) async => _profil(), deconnecter: () async {}),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(margeBasListe(t), greaterThanOrEqualTo(100));
+  });
 }

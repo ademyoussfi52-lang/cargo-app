@@ -176,4 +176,20 @@ void main() {
       isFalse,
     );
   });
+
+  // La barre du bas (verre) flotte par-dessus la page : la liste passe dessous et
+  // garde en bas une marge de la hauteur de la barre (marge basse du Scaffold).
+  double margeBasListe(WidgetTester t) =>
+      (t.widget<ListView>(find.byType(ListView).first).padding! as EdgeInsets)
+          .bottom;
+
+  testWidgets('Sous la barre du bas : la liste garde la place de la barre', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 100);
+    addTearDown(tester.view.resetPadding);
+    await monterOffres(tester);
+
+    expect(margeBasListe(tester), greaterThanOrEqualTo(100));
+  });
 }

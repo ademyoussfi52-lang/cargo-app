@@ -19,7 +19,8 @@ import 'credit_carte.dart';
 import 'itineraire.dart';
 import 'mode_app.dart';
 import 'recherche_lieu.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/cargo_widgets.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 export 'mode_app.dart' show ModeAccueil, modeApp;
 
@@ -508,7 +509,7 @@ class _AccueilPageState extends State<AccueilPage> {
         ]),
       ],
       const SizedBox(height: 16),
-      BoutonVerre(
+      CargoButton(
         label: publier ? tr('Publier le trajet') : tr('Chercher un trajet'),
         onPressed: publier ? _publier : _chercher,
       ),

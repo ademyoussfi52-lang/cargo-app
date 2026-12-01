@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import 'mode_app.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Onglet de la barre. [branche] = position de la page dans le routeur (StatefulShellRoute).
 class _Onglet {

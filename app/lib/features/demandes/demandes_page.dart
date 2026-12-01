@@ -55,8 +55,14 @@ class _DemandesPageState extends State<DemandesPage> {
     );
     return Scaffold(
       body: SafeArea(
+        bottom: false, // la liste passe sous la barre du bas
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            32 + MediaQuery.paddingOf(context).bottom, // place de la barre
+          ),
           children: [
             Text(tr('Demandes'), style: CargoTheme.display(30)),
             const SizedBox(height: 20),
