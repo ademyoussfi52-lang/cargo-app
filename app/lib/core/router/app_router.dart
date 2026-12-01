@@ -81,15 +81,8 @@ final appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(
-              path: Routes.profil,
-              // Mode Chercher (passager) : pas de note ni d'avis (Dev B).
-              builder: (_, _) => ValueListenableBuilder(
-                valueListenable: modeApp,
-                builder: (_, mode, _) =>
-                    ProfilPage(infosConducteur: mode == ModeAccueil.publier),
-              ),
-            ),
+            // Profil complet quel que soit le mode Chercher / Publier.
+            GoRoute(path: Routes.profil, builder: (_, _) => const ProfilPage()),
           ],
         ),
       ],

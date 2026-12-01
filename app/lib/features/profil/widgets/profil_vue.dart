@@ -90,23 +90,15 @@ class _ProfilChargeurState extends State<ProfilChargeur> {
 
 /// Page défilante : en-tête, chiffres clés, avis reçus, puis [actions] éventuelles.
 class ProfilVue extends StatelessWidget {
-  const ProfilVue({
-    super.key,
-    required this.profil,
-    this.actions = const [],
-    this.infosConducteur = true,
-  });
+  const ProfilVue({super.key, required this.profil, this.actions = const []});
 
   final ProfilPublic profil;
   final List<Widget> actions;
 
-  /// `false` en mode « Chercher » (passager) : ni note moyenne, ni avis, ni trajets (Dev B).
-  final bool infosConducteur;
-
   @override
   Widget build(BuildContext context) {
     final p = profil;
-    final depuis = infosConducteur && p.nbTrajets > 0
+    final depuis = p.nbTrajets > 0
         ? 'Conducteur depuis ${p.membreDepuis.year}'
         : 'Membre depuis ${p.membreDepuis.year}';
     return ListView(
@@ -149,58 +141,56 @@ class ProfilVue extends StatelessWidget {
         ),
         const SizedBox(height: 28),
 
-        if (infosConducteur) ...[
-          // Chiffres clés : la note est l'élément mis en avant.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _Chiffre(
-                    valeur: p.noteTexte,
-                    libelle: 'Note moyenne',
-                    accent: true,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Chiffre(valeur: '${p.nbAvis}', libelle: 'Avis'),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Chiffre(valeur: '${p.nbTrajets}', libelle: 'Trajets'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // Avis reçus
-          Text('Avis reçus', style: CargoTheme.display(18)),
-          const SizedBox(height: 14),
-          if (p.avis.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: CargoColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: CargoColors.line),
-              ),
-              child: const Text(
-                'Pas encore d\'avis. Les passagers peuvent noter un trajet une fois arrivés.',
-                style: TextStyle(
-                  color: CargoColors.text2,
-                  fontSize: 15,
-                  height: 1.45,
+        // Chiffres clés : la note est l'élément mis en avant.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Chiffre(
+                  valeur: p.noteTexte,
+                  libelle: 'Note moyenne',
+                  accent: true,
                 ),
               ),
-            )
-          else
-            for (final a in p.avis) ...[
-              _CarteAvis(avis: a),
-              const SizedBox(height: 12),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Chiffre(valeur: '${p.nbAvis}', libelle: 'Avis'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Chiffre(valeur: '${p.nbTrajets}', libelle: 'Trajets'),
+              ),
             ],
-        ],
+          ),
+        ),
+        const SizedBox(height: 32),
+
+        // Avis reçus
+        Text('Avis reçus', style: CargoTheme.display(18)),
+        const SizedBox(height: 14),
+        if (p.avis.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: CargoColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: CargoColors.line),
+            ),
+            child: const Text(
+              'Pas encore d\'avis. Les passagers peuvent noter un trajet une fois arrivés.',
+              style: TextStyle(
+                color: CargoColors.text2,
+                fontSize: 15,
+                height: 1.45,
+              ),
+            ),
+          )
+        else
+          for (final a in p.avis) ...[
+            _CarteAvis(avis: a),
+            const SizedBox(height: 12),
+          ],
 
         if (actions.isNotEmpty) ...[const SizedBox(height: 20), ...actions],
       ],
