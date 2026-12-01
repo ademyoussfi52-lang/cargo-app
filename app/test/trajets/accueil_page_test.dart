@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:cargo/features/trajets/verre_liquide.dart';
+import 'package:cargo/features/trajets/credit_carte.dart';
 
 /// Itinéraire routier simulé (pas d'appel réseau dans les tests).
 const itineraireTest = Itineraire(
@@ -420,6 +422,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('850 m · 2 min'), findsOneWidget);
       expect(find.text('12,4 km · 18 min'), findsNothing);
+    });
+  });
+
+  testWidgets('Verre liquide : la fiche est en verre flouté au-dessus de la carte', (tester) async {
+    await monterAccueil(tester);
+
+    final fiche = find.ancestor(
+      of: find.text('Où allez-vous ?'),
+      matching: find.byWidgetPredicate((w) => w is VerreLiquide && w.flou > 0),
+    );
+    expect(fiche, findsOneWidget);
+    expect(find.descendant(of: fiche, matching: find.byType(BackdropFilter)), findsOneWidget);
+  });
+
+  group('Verre liquide (maquette)', () {
+    Finder verre(bool Function(VerreLiquide v) test) => find.byWidgetPredicate((w) => w is VerreLiquide && test(w));
+
+    testWidgets('La fiche flotte : 4 coins arrondis et une marge autour', (tester) async {
+      await monterAccueil(tester);
+
+      final fiche = find.ancestor(of: find.text('Où allez-vous ?'), matching: verre((v) => v.flou > 0));
+      final v = tester.widget<VerreLiquide>(fiche);
+      expect(v.borderRadius.bottomLeft.x, greaterThan(0));
+      expect(v.borderRadius.topRight.x, greaterThan(0));
+      expect(tester.getRect(fiche).left, greaterThan(0));
+    });
+
+    testWidgets('Chercher / Publier : capsule de verre clair sous le choix, sans icônes', (tester) async {
+      await monterAccueil(tester);
+
+      final capsule = find.byKey(const Key('capsule-mode'));
+      expect(find.descendant(of: capsule, matching: verre((v) => v.teinte == TeinteVerre.clair)), findsOneWidget);
+      expect(tester.getCenter(capsule).dx, closeTo(tester.getCenter(find.text('Chercher')).dx, 2));
+      expect(find.byIcon(Icons.add_road), findsNothing);
+
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(capsule).dx, closeTo(tester.getCenter(find.text('Publier')).dx, 2));
+    });
+
+    testWidgets('Départ et Arrivée dans un seul bloc, étiquettes en majuscules', (tester) async {
+      await monterAccueil(tester);
+
+      final bloc = find.byKey(const Key('bloc-lieux'));
+      expect(find.descendant(of: bloc, matching: find.byKey(const Key('champ-depart'))), findsOneWidget);
+      expect(find.descendant(of: bloc, matching: find.byKey(const Key('champ-arrivee'))), findsOneWidget);
+      expect(find.text('DÉPART'), findsOneWidget);
+      expect(find.text('ARRIVÉE'), findsOneWidget);
+    });
+
+    testWidgets('Carte sous la barre du bas : la fiche reste au-dessus de la barre', (tester) async {
+      // La barre du bas (verre) est par-dessus la carte : le Scaffold la signale en marge basse.
+      tester.view.padding = const FakeViewPadding(bottom: 300); // 100 px logiques
+      addTearDown(tester.view.resetPadding);
+      await monterAccueil(tester);
+
+      final fiche = find.ancestor(of: find.text('Où allez-vous ?'), matching: verre((v) => v.flou > 0));
+      expect(tester.getRect(fiche).bottom, lessThanOrEqualTo(800 - 100 - 12 + 0.5));
+    });
+
+    testWidgets('Crédit de la carte en haut à droite, au-dessus de la carte', (tester) async {
+      await monterAccueil(tester);
+
+      final credit = find.byType(CreditCarte);
+      expect(credit, findsOneWidget);
+      expect(tester.getRect(credit).top, lessThan(120));
+      expect(tester.getRect(credit).right, greaterThan(300));
+    });
+
+    testWidgets('Bouton principal en verre vert', (tester) async {
+      await monterAccueil(tester);
+
+      expect(
+        find.ancestor(of: find.text('Chercher un trajet'), matching: verre((v) => v.teinte == TeinteVerre.vert)),
+        findsOneWidget,
+      );
     });
   });
 }

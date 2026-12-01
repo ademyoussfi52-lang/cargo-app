@@ -4,11 +4,13 @@
 //   Publier  (conducteur) → Accueil · Demandes · Profil
 // Au changement de mode, l'onglet qui part rétrécit et s'efface pendant que l'autre apparaît ;
 // les trois onglets restent répartis sur toute la largeur (recentrés en douceur).
+// Forme : pilule de verre liquide flottante, icônes seules ; l'onglet actif est un cercle de verre clair.
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import 'mode_app.dart';
+import 'verre_liquide.dart';
 
 /// Onglet de la barre. [branche] = position de la page dans le routeur (StatefulShellRoute).
 class _Onglet {
@@ -47,6 +49,12 @@ const _onglets = [
 
 const _dureeMode = Duration(milliseconds: 450);
 const _dureeSelection = Duration(milliseconds: 220);
+
+/// Barre « pilule » flottante : marge autour, puis marge intérieure avant les onglets.
+const margeBarre = 16.0;
+const margeInterieureBarre = 8.0;
+const _hauteurBarre = 64.0;
+const _diametreActif = 48.0;
 
 class BarreOnglets extends StatefulWidget {
   const BarreOnglets({
@@ -120,33 +128,49 @@ class _BarreOngletsState extends State<BarreOnglets>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: CargoColors.surface,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 76,
-          child: AnimatedBuilder(
-            animation: _courbe,
-            builder: (context, _) => Row(
-              children: [
-                for (final o in _onglets)
-                  if (_presence(o, _courbe.value) > 0.001)
-                    Expanded(
-                      // Largeurs proportionnelles : la somme fait toujours 3 onglets pleins.
-                      flex: (_presence(o, _courbe.value) * 1000).round().clamp(
-                        1,
-                        1000,
-                      ),
-                      child: _BoutonOnglet(
-                        key: Key('onglet-${o.cle}'),
-                        onglet: o,
-                        presence: _presence(o, _courbe.value),
-                        actif: o.branche == widget.indexActif,
-                        onTap: () => widget.onChoisir(o.branche),
-                      ),
-                    ),
-              ],
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          margeBarre,
+          4,
+          margeBarre,
+          margeBarre,
+        ),
+        // Pilule en verre liquide aux bouts arrondis ; seulement des icônes.
+        child: VerreLiquide(
+          borderRadius: const BorderRadius.all(Radius.circular(999)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: SizedBox(
+              height: _hauteurBarre,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: margeInterieureBarre,
+                ),
+                child: AnimatedBuilder(
+                  animation: _courbe,
+                  builder: (context, _) => Row(
+                    children: [
+                      for (final o in _onglets)
+                        if (_presence(o, _courbe.value) > 0.001)
+                          Expanded(
+                            // Largeurs proportionnelles : la somme fait toujours 3 onglets pleins.
+                            flex: (_presence(o, _courbe.value) * 1000)
+                                .round()
+                                .clamp(1, 1000),
+                            child: _BoutonOnglet(
+                              key: Key('onglet-${o.cle}'),
+                              onglet: o,
+                              presence: _presence(o, _courbe.value),
+                              actif: o.branche == widget.indexActif,
+                              onTap: () => widget.onChoisir(o.branche),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -170,13 +194,19 @@ class _BoutonOnglet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        selected: actif,
-        child: InkWell(
+    // Pas de texte visible : le nom de l'onglet est lu par TalkBack (et affiché au appui long).
+    return Semantics(
+      button: true,
+      selected: actif,
+      label: tr(onglet.label),
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tr(onglet.label),
+        excludeFromSemantics: true,
+        child: InkResponse(
           onTap: presence > 0.5 ? onTap : null,
-          splashColor: CargoColors.go.withValues(alpha: 0.12),
+          radius: _diametreActif / 2 + 4,
+          splashColor: CargoColors.text.withValues(alpha: 0.12),
           highlightColor: Colors.transparent,
           // L'onglet qui part garde sa taille, rétrécit et s'efface ; sa place se referme.
           child: ClipRect(
@@ -188,40 +218,38 @@ class _BoutonOnglet extends StatelessWidget {
                 child: Transform.scale(
                   scale: 0.6 + 0.4 * presence,
                   child: SizedBox(
-                    width: 96,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: _dureeSelection,
-                          curve: Curves.easeOut,
-                          width: actif ? 60 : 44,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: actif
-                                ? CargoColors.go.withValues(alpha: 0.2)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            actif ? onglet.iconeActive : onglet.icone,
-                            color: actif ? CargoColors.go : CargoColors.text2,
-                            size: 24,
-                          ),
+                    width: 72,
+                    child: Center(
+                      // Onglet actif : cercle de verre clair, icône claire.
+                      child: SizedBox.square(
+                        dimension: _diametreActif,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: AnimatedSwitcher(
+                                duration: _dureeSelection,
+                                child: actif
+                                    ? const VerreLiquide(
+                                        teinte: TeinteVerre.clair,
+                                        borderRadius: BorderRadius.all(
+                                          Radius.circular(999),
+                                        ),
+                                        child: SizedBox.expand(),
+                                      )
+                                    : const SizedBox.expand(),
+                              ),
+                            ),
+                            Icon(
+                              actif ? onglet.iconeActive : onglet.icone,
+                              color: actif
+                                  ? CargoColors.text
+                                  : CargoColors.text2,
+                              size: 24,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        AnimatedDefaultTextStyle(
-                          duration: _dureeSelection,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: actif ? CargoColors.text : CargoColors.muted,
-                            fontWeight: actif
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                          child: Text(tr(onglet.label), maxLines: 1),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

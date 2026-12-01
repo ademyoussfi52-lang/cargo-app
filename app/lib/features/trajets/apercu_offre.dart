@@ -15,6 +15,7 @@ import '../../models/models.dart';
 import '../demandes/format.dart' show heure;
 import '../demandes/mode_paiement_sheet.dart';
 import 'itineraire.dart';
+import 'verre_liquide.dart';
 
 enum _Choix { profil, demander }
 
@@ -48,17 +49,19 @@ Future<void> showApercuOffre(
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: Material(
-            color: CargoColors.surface,
-            elevation: 12,
-            borderRadius: BorderRadius.circular(28),
-            clipBehavior: Clip.antiAlias,
-            child: ApercuOffre(
-              trajet: trajet,
-              afficherCarte: afficherCarte,
-              chargerItineraire: chargerItineraire,
-              onVoirProfil: () => Navigator.pop(ctx, _Choix.profil),
-              onDemander: () => Navigator.pop(ctx, _Choix.demander),
+          // Aperçu en verre liquide : la liste des offres reste visible, floutée, derrière.
+          child: VerreLiquide(
+            flou: 22,
+            borderRadius: const BorderRadius.all(Radius.circular(28)),
+            child: Material(
+              type: MaterialType.transparency,
+              child: ApercuOffre(
+                trajet: trajet,
+                afficherCarte: afficherCarte,
+                chargerItineraire: chargerItineraire,
+                onVoirProfil: () => Navigator.pop(ctx, _Choix.profil),
+                onDemander: () => Navigator.pop(ctx, _Choix.demander),
+              ),
             ),
           ),
         ),
@@ -303,8 +306,9 @@ class _Puce extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: CargoColors.surface2,
+        color: VerreCouleurs.champ,
         borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: VerreCouleurs.bord),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -16,6 +16,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import 'adresse.dart';
+import 'verre_liquide.dart';
 
 const _centreTunis = LatLng(36.8400, 10.2000);
 
@@ -141,15 +142,15 @@ class _CartePageState extends State<CartePage> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                    // En-tête en verre liquide : la carte reste visible, floutée.
+                    child: VerreLiquide(
+                      flou: 22,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(999),
                       ),
-                      decoration: BoxDecoration(
-                        color: CargoColors.bg,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: CargoColors.line),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
                       ),
                       child: Row(
                         children: [
@@ -176,14 +177,13 @@ class _CartePageState extends State<CartePage> {
           // Bas : position choisie + validation.
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              decoration: const BoxDecoration(
-                color: CargoColors.bg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 24)],
+            // Panneau du bas en verre liquide flouté au-dessus de la carte.
+            child: VerreLiquide(
+              flou: 22,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
               ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: SafeArea(
                 top: false,
                 child: Column(

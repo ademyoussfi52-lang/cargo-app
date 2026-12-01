@@ -13,12 +13,13 @@ import 'package:latlong2/latlong.dart';
 import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
+import 'credit_carte.dart';
 import 'itineraire.dart';
 import 'mode_app.dart';
 import 'recherche_lieu.dart';
+import 'verre_liquide.dart';
 
 export 'mode_app.dart' show ModeAccueil, modeApp;
 
@@ -343,21 +344,29 @@ class _AccueilPageState extends State<AccueilPage> {
     return Scaffold(
       body: Stack(children: [
         Positioned.fill(child: widget.afficherCarte ? _buildCarte() : const ColoredBox(color: CargoColors.surface2)),
+        // Crédit obligatoire de la carte : en haut à droite, jamais caché par la fiche ou la barre.
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 8,
+          right: 12,
+          child: const CreditCarte(),
+        ),
         DraggableScrollableSheet(
           controller: _fiche,
           initialChildSize: _ficheRepos,
           minChildSize: 0.25,
           maxChildSize: _ficheSaisie,
-          builder: (context, scroll) => DecoratedBox(
-            decoration: const BoxDecoration(
-              color: CargoColors.bg,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 24)],
-            ),
-            child: ListView(
-              controller: scroll,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: _buildFiche(),
+          // Fiche flottante en verre liquide : la carte reste visible, floutée, derrière.
+          // La carte passe sous la barre du bas : la fiche s'arrête au-dessus (marge basse du Scaffold).
+          builder: (context, scroll) => Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.paddingOf(context).bottom),
+            child: VerreLiquide(
+              flou: 22,
+              borderRadius: const BorderRadius.all(Radius.circular(34)),
+              child: ListView(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                children: _buildFiche(),
+              ),
             ),
           ),
         ),
@@ -379,7 +388,6 @@ class _AccueilPageState extends State<AccueilPage> {
           if (_depart != null) _repere(_depart!, CargoColors.go),
           if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
         ]),
-        const SimpleAttributionWidget(source: Text('OpenStreetMap')),
       ],
     );
   }
@@ -421,36 +429,35 @@ class _AccueilPageState extends State<AccueilPage> {
       Center(
         child: Container(
           width: 40,
-          height: 4,
-          decoration: BoxDecoration(color: CargoColors.line, borderRadius: BorderRadius.circular(2)),
+          height: 5,
+          decoration: BoxDecoration(color: VerreCouleurs.poignee, borderRadius: BorderRadius.circular(99)),
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       Text(publier ? tr('Proposez un trajet') : tr('Où allez-vous ?'), style: CargoTheme.display(22)),
-      const SizedBox(height: 16),
-      SegmentedButton<ModeAccueil>(
-        segments: [
-          ButtonSegment(value: ModeAccueil.chercher, icon: Icon(Icons.search), label: Text(tr('Chercher'))),
-          ButtonSegment(value: ModeAccueil.publier, icon: Icon(Icons.add_road), label: Text(tr('Publier'))),
-        ],
-        selected: {_mode},
-        showSelectedIcon: false,
-        // La barre du bas et le Profil suivent ce choix (voir mode_app.dart).
-        onSelectionChanged: (s) => _modePartage.value = s.first,
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: CargoColors.go,
-          selectedForegroundColor: CargoColors.goDark,
-          foregroundColor: CargoColors.text2,
-          side: const BorderSide(color: CargoColors.line),
-        ),
-      ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 14),
+      // La barre du bas suit ce choix (voir mode_app.dart).
+      _SelecteurMode(mode: _mode, onChoisir: (m) => _modePartage.value = m),
+      const SizedBox(height: 14),
       // Toucher hors de ce bloc (carte, bouton…) ferme la saisie ; les suggestions en font partie.
       TextFieldTapRegion(
         child: Column(children: [
-          _champ(depart: true),
-          const SizedBox(height: 10),
-          _champ(depart: false),
+          // Départ et Arrivée dans un seul bloc de verre.
+          AnimatedContainer(
+            key: const Key('bloc-lieux'),
+            duration: _animation,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            decoration: BoxDecoration(
+              color: VerreCouleurs.champ,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: _saisie != null ? CargoColors.go : VerreCouleurs.bord, width: _saisie != null ? 1.5 : 1),
+            ),
+            child: Column(children: [
+              _champ(depart: true),
+              const Divider(height: 1, thickness: 1, indent: 38, color: VerreCouleurs.separateur),
+              _champ(depart: false),
+            ]),
+          ),
           _Suggestions(
             ouvert: _saisie != null,
             requete: _requete,
@@ -486,13 +493,22 @@ class _AccueilPageState extends State<AccueilPage> {
               key: const Key('champ-prix'),
               controller: _prix,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: tr('Prix / place'), suffixText: tr('DT')),
+              decoration: InputDecoration(
+                labelText: tr('Prix / place'),
+                labelStyle: const TextStyle(color: CargoColors.text),
+                suffixText: tr('DT'),
+                fillColor: VerreCouleurs.champ,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: VerreCouleurs.bord),
+                ),
+              ),
             ),
           ),
         ]),
       ],
-      const SizedBox(height: 20),
-      CargoButton(
+      const SizedBox(height: 16),
+      BoutonVerre(
         label: publier ? tr('Publier le trajet') : tr('Chercher un trajet'),
         onPressed: publier ? _publier : _chercher,
       ),
@@ -504,7 +520,6 @@ class _AccueilPageState extends State<AccueilPage> {
     return _ChampSaisie(
       key: Key(depart ? 'champ-depart' : 'champ-arrivee'),
       label: depart ? tr('Départ') : tr('Arrivée'),
-      icone: depart ? Icons.emoji_people : Icons.flag,
       couleur: depart ? CargoColors.go : CargoColors.blue,
       controller: texte,
       focusNode: depart ? _focusDepart : _focusArrivee,
@@ -523,9 +538,9 @@ class _AccueilPageState extends State<AccueilPage> {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: CargoColors.surface2,
+        color: VerreCouleurs.champ,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: CargoColors.line),
+        border: Border.all(color: VerreCouleurs.bord),
       ),
       child: Row(children: [
         IconButton(
@@ -562,6 +577,72 @@ String _formatDateHeure(DateTime d) {
   return '$jour · ${deux(d.hour)}:${deux(d.minute)}';
 }
 
+/// Sélecteur Chercher / Publier : pilule de verre, capsule de verre clair qui glisse sous le choix.
+class _SelecteurMode extends StatelessWidget {
+  const _SelecteurMode({required this.mode, required this.onChoisir});
+  final ModeAccueil mode;
+  final ValueChanged<ModeAccueil> onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: VerreCouleurs.champ,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: VerreCouleurs.bord),
+      ),
+      child: Stack(children: [
+        AnimatedAlign(
+          duration: _animation,
+          curve: Curves.easeOutCubic,
+          alignment: mode == ModeAccueil.publier ? Alignment.centerRight : Alignment.centerLeft,
+          child: const FractionallySizedBox(
+            widthFactor: 0.5,
+            heightFactor: 1,
+            child: SizedBox.expand(
+              key: Key('capsule-mode'),
+              child: VerreLiquide(
+                teinte: TeinteVerre.clair,
+                borderRadius: BorderRadius.all(Radius.circular(99)),
+                child: SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+        Material(
+          type: MaterialType.transparency,
+          child: Row(children: [
+            for (final (m, texte) in [(ModeAccueil.chercher, tr('Chercher')), (ModeAccueil.publier, tr('Publier'))])
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: m == mode,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onChoisir(m),
+                    child: Center(
+                      child: AnimatedDefaultTextStyle(
+                        duration: _animation,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: m == mode ? FontWeight.w600 : FontWeight.w500,
+                          color: CargoColors.text,
+                        ),
+                        child: Text(texte),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
 /// Distance et durée par la route, ou état du calcul.
 class _ResumeItineraire extends StatelessWidget {
   const _ResumeItineraire({super.key, required this.enCours, required this.itineraire});
@@ -589,9 +670,9 @@ class _ResumeItineraire extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: CargoColors.surface2,
+        color: VerreCouleurs.champ,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: it != null ? CargoColors.go.withValues(alpha: 0.4) : CargoColors.line),
+        border: Border.all(color: it != null ? CargoColors.go.withValues(alpha: 0.4) : VerreCouleurs.bord),
       ),
       child: Row(children: [
         icone,
@@ -606,7 +687,7 @@ class _ResumeItineraire extends StatelessWidget {
             ),
           ),
         ),
-        if (it != null) Text(tr('par la route'), style: TextStyle(color: CargoColors.muted, fontSize: 12)),
+        if (it != null) Text(tr('par la route'), style: const TextStyle(color: CargoColors.text, fontSize: 12)),
       ]),
     );
   }
@@ -618,7 +699,6 @@ class _ChampSaisie extends StatelessWidget {
   const _ChampSaisie({
     super.key,
     required this.label,
-    required this.icone,
     required this.couleur,
     required this.controller,
     required this.focusNode,
@@ -631,7 +711,6 @@ class _ChampSaisie extends StatelessWidget {
     required this.onTapOutside,
   });
   final String label;
-  final IconData icone;
   final Color couleur;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -648,58 +727,74 @@ class _ChampSaisie extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: _animation,
-      curve: Curves.easeOutCubic,
-      height: 64,
-      padding: const EdgeInsets.only(left: 16, right: 8),
-      decoration: BoxDecoration(
-        color: actif ? CargoColors.surface : CargoColors.surface2,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: actif ? CargoColors.go : CargoColors.line, width: actif ? 2 : 1),
-        boxShadow: [
-          BoxShadow(color: CargoColors.go.withValues(alpha: actif ? 0.16 : 0), blurRadius: 18, spreadRadius: 1),
-        ],
-      ),
-      child: Row(children: [
-        SizedBox(
-          width: 24,
-          child: AnimatedSwitcher(
-            duration: _animation,
-            transitionBuilder: _apparition,
-            child: actif
-                ? const Icon(Icons.search, key: ValueKey('loupe'), color: CargoColors.text, size: 24)
-                : Icon(icone, key: const ValueKey('repos'), color: couleur, size: 22),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            textInputAction: action,
-            textCapitalization: TextCapitalization.sentences,
-            autocorrect: false,
-            maxLines: 1,
-            cursorColor: CargoColors.go,
-            style: const TextStyle(fontSize: 16, color: CargoColors.text),
-            onChanged: onChanged,
-            onSubmitted: (_) => onSubmitted(),
-            onEditingComplete: () {}, // le choix du lieu décide où va le curseur
-            onTapOutside: (_) => onTapOutside(),
-            decoration: InputDecoration(
-              labelText: label,
-              labelStyle: const TextStyle(color: CargoColors.muted, fontSize: 16),
-              floatingLabelStyle: TextStyle(color: actif ? CargoColors.go : CargoColors.muted, fontSize: 13),
-              filled: false,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
+    // Ligne du bloc de verre : point de couleur, étiquette en majuscules, lieu en dessous.
+    // Toucher n'importe où sur la ligne (étiquette comprise) ouvre la saisie.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: focusNode.requestFocus,
+      child: SizedBox(
+        height: 62,
+        child: Row(children: [
+          SizedBox(
+            width: 24,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: _animation,
+                transitionBuilder: _apparition,
+                child: actif
+                    ? const Icon(Icons.search, key: ValueKey('loupe'), color: CargoColors.text, size: 22)
+                    : Container(
+                        key: const ValueKey('repos'),
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(color: couleur, shape: BoxShape.circle),
+                      ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: MergeSemantics(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1.6,
+                      fontWeight: FontWeight.w500,
+                      color: actif ? CargoColors.go : CargoColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    textInputAction: action,
+                    textCapitalization: TextCapitalization.sentences,
+                    autocorrect: false,
+                    maxLines: 1,
+                    cursorColor: CargoColors.go,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: CargoColors.text),
+                    onChanged: onChanged,
+                    onSubmitted: (_) => onSubmitted(),
+                    onEditingComplete: () {}, // le choix du lieu décide où va le curseur
+                    onTapOutside: (_) => onTapOutside(),
+                    decoration: const InputDecoration(
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         AnimatedSize(
           duration: _animation,
           curve: Curves.easeOutCubic,
@@ -724,7 +819,8 @@ class _ChampSaisie extends StatelessWidget {
                 : const SizedBox.shrink(key: ValueKey('vide')),
           ),
         ),
-      ]),
+        ]),
+      ),
     );
   }
 }
@@ -740,10 +836,10 @@ class _BoutonCarte extends StatelessWidget {
     return Tooltip(
       message: tr('Choisir sur la carte'),
       child: Material(
-        color: CargoColors.surface2,
+        color: VerreCouleurs.champ,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: CargoColors.line),
+          side: const BorderSide(color: VerreCouleurs.bord),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -794,9 +890,9 @@ class _Suggestions extends StatelessWidget {
                 width: double.infinity,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: CargoColors.surface,
+                  color: VerreCouleurs.champ,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: CargoColors.line),
+                  border: Border.all(color: VerreCouleurs.bord),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (requete.trim().isEmpty)
@@ -859,7 +955,7 @@ class _LigneSuggestion extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(color: CargoColors.surface2, shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: VerreCouleurs.champ, shape: BoxShape.circle),
               child: const Icon(Icons.place_outlined, color: CargoColors.text2, size: 20),
             ),
             const SizedBox(width: 14),
@@ -917,42 +1013,37 @@ class _Tuile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Pilule de verre : icône, libellé, valeur alignée à droite.
     return Material(
-      color: CargoColors.surface2,
-      borderRadius: BorderRadius.circular(16),
+      color: VerreCouleurs.champ,
+      shape: const StadiumBorder(side: BorderSide(color: VerreCouleurs.bord)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: CargoColors.line),
-          ),
-          child: Row(children: [
-            Icon(icone, color: couleurIcone, size: icone == Icons.circle ? 12 : 20),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: const TextStyle(color: CargoColors.muted, fontSize: 12)),
-                  Text(
-                    valeur ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: valeur == null ? CargoColors.muted : CargoColors.text,
-                    ),
+        child: SizedBox(
+          height: 52,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              Icon(icone, color: couleurIcone, size: icone == Icons.circle ? 12 : 20),
+              const SizedBox(width: 12),
+              Text(label, style: const TextStyle(color: CargoColors.text, fontSize: 14)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  valeur ?? '',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: valeur == null ? CargoColors.muted : CargoColors.text,
                   ),
-                ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: CargoColors.muted),
-          ]),
+            ]),
+          ),
         ),
       ),
     );
