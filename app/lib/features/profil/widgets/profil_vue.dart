@@ -6,6 +6,7 @@ import '../../../core/i18n/langue.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/cargo_widgets.dart';
 import '../profil_public.dart';
+import '../../../core/widgets/verre_liquide.dart';
 
 /// Charge un profil et gère les états chargement / erreur / contenu.
 class ProfilChargeur extends StatefulWidget {
@@ -117,12 +118,18 @@ class ProfilVue extends StatelessWidget {
         Center(
           child: Semantics(
             label: tr('Photo de profil de {nom}', {'nom': p.nomComplet}),
-            child: CircleAvatar(
-              radius: 64,
-              backgroundColor: CargoColors.go,
-              child: Text(
-                p.initiales,
-                style: CargoTheme.display(44, color: CargoColors.goDark),
+            // Anneau de verre clair autour de l'avatar.
+            child: VerreLiquide(
+              teinte: TeinteVerre.clair,
+              padding: const EdgeInsets.all(8),
+              borderRadius: const BorderRadius.all(Radius.circular(999)),
+              child: CircleAvatar(
+                radius: 64,
+                backgroundColor: CargoColors.go,
+                child: Text(
+                  p.initiales,
+                  style: CargoTheme.display(44, color: CargoColors.goDark),
+                ),
               ),
             ),
           ),
@@ -181,13 +188,9 @@ class ProfilVue extends StatelessWidget {
         Text(tr('Avis reçus'), style: CargoTheme.display(18)),
         const SizedBox(height: 14),
         if (p.avis.isEmpty)
-          Container(
+          VerreLiquide(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: CargoColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: CargoColors.line),
-            ),
+            borderRadius: const BorderRadius.all(Radius.circular(22)),
             child: Text(
               tr(
                 'Pas encore d\'avis. Les passagers peuvent noter un trajet une fois arrivés.',
@@ -216,12 +219,11 @@ class _BadgeVerifie extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Pastille de verre, texte vert.
+    return VerreLiquide(
+      ombre: false,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0x222FE07A),
-        borderRadius: BorderRadius.circular(99),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(99)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -256,15 +258,11 @@ class _Chiffre extends StatelessWidget {
     return Semantics(
       label: '$libelle : $valeur',
       excludeSemantics: true,
-      child: Container(
+      // Tuile de verre ; la note moyenne garde son bord vert.
+      child: VerreLiquide(
         padding: const EdgeInsets.fromLTRB(16, 18, 12, 16),
-        decoration: BoxDecoration(
-          color: CargoColors.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: accent ? const Color(0x662FE07A) : CargoColors.line,
-          ),
-        ),
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        couleurBord: accent ? const Color(0x662FE07A) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -302,13 +300,9 @@ class _CarteAvis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return VerreLiquide(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: CargoColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: CargoColors.line),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(22)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -335,7 +329,7 @@ class _CarteAvis extends StatelessWidget {
                         size: 20,
                         color: i <= avis.note
                             ? CargoColors.go
-                            : CargoColors.line,
+                            : CargoColors.verreActif,
                       ),
                   ],
                 ),

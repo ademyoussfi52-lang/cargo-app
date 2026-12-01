@@ -56,4 +56,36 @@ void main() {
       const Size(100 + 36, 40 + 36),
     );
   });
+
+  testWidgets('Feuille du bas en verre, avec sa poignée', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CargoTheme.dark,
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => showFeuilleVerre<void>(
+                context: c,
+                builder: (_) => const Text('Contenu'),
+              ),
+              child: const Text('Ouvrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.ancestor(
+        of: find.text('Contenu'),
+        matching: find.byWidgetPredicate(
+          (w) => w is VerreLiquide && w.flou > 0,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('poignee-feuille')), findsOneWidget);
+  });
 }

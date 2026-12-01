@@ -225,3 +225,41 @@ class _OmbreVerre extends CustomPainter {
   bool shouldRepaint(_OmbreVerre old) =>
       old.teinte != teinte || old.borderRadius != borderRadius;
 }
+
+/// Feuille du bas en verre liquide, avec sa poignée, ouverte au-dessus de tout
+/// (la barre du bas ne la recouvre pas).
+Future<T?> showFeuilleVerre<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (ctx) => VerreLiquide(
+      flou: 22,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              key: const Key('poignee-feuille'),
+              margin: const EdgeInsets.only(top: 12, bottom: 16),
+              width: 40,
+              height: 5,
+              decoration: BoxDecoration(
+                color: VerreCouleurs.poignee,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          Flexible(child: builder(ctx)),
+        ],
+      ),
+    ),
+  );
+}

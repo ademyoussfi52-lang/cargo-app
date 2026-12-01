@@ -191,33 +191,37 @@ class TuileLangue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: CargoColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: CargoColors.line),
-      ),
-      child: ListTile(
-        key: const Key('tuile-langue'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-        leading: const Icon(Icons.translate_rounded, color: CargoColors.go),
-        title: Text(
-          tr('Langue'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    return VerreLiquide(
+      borderRadius: const BorderRadius.all(Radius.circular(22)),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          key: const Key('tuile-langue'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 4,
+          ),
+          leading: const Icon(Icons.translate_rounded, color: CargoColors.go),
+          title: Text(
+            tr('Langue'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                langueApp.value.nom,
+                style: const TextStyle(color: CargoColors.text2, fontSize: 15),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, color: CargoColors.muted),
+            ],
+          ),
+          onTap: () => showChoixLangue(context),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              langueApp.value.nom,
-              style: const TextStyle(color: CargoColors.text2, fontSize: 15),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: CargoColors.muted),
-          ],
-        ),
-        onTap: () => showChoixLangue(context),
       ),
     );
   }

@@ -12,6 +12,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import 'verification_service.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Demande une photo à l'utilisateur ; null s'il annule.
 typedef ChoisirPhoto = Future<Uint8List?> Function(BuildContext context);
@@ -224,16 +225,11 @@ class _CarteDocument extends StatelessWidget {
     final n = [recto, verso].where(photos.containsKey).length;
     final fini = n == 2;
     final choisir = onChoisir;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+    // Carte en verre ; bord vert quand une seule photo sur deux est ajoutée.
+    return VerreLiquide(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: CargoColors.surface,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: n == 1 ? const Color(0x662FE07A) : CargoColors.line,
-        ),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(26)),
+      couleurBord: n == 1 ? const Color(0x662FE07A) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -258,7 +254,9 @@ class _CarteDocument extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: fini ? const Color(0x222FE07A) : Colors.transparent,
                   borderRadius: BorderRadius.circular(99),
-                  border: fini ? null : Border.all(color: CargoColors.line),
+                  border: fini
+                      ? null
+                      : Border.all(color: CargoColors.verreBord),
                 ),
                 child: fini
                     ? Row(
@@ -451,10 +449,8 @@ class _BordPointille extends CustomPainter {
 
 /// Implémentation réelle : appareil photo ou galerie (image réduite pour l'envoi).
 Future<Uint8List?> choisirPhotoAppareil(BuildContext context) async {
-  final source = await showModalBottomSheet<ImageSource>(
+  final source = await showFeuilleVerre<ImageSource>(
     context: context,
-    backgroundColor: CargoColors.surface,
-    showDragHandle: true,
     builder: (ctx) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
