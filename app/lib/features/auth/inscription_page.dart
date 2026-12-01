@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -56,7 +57,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Bienvenue ${_prenom.text.trim()} !'),
+          content: Text(
+            tr('Bienvenue {prenom} !', {'prenom': _prenom.text.trim()}),
+          ),
           backgroundColor: CargoColors.surface2,
           behavior: SnackBarBehavior.floating,
         ),
@@ -65,7 +68,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
     } on AuthException catch (e) {
       _erreur(e.message);
     } catch (_) {
-      _erreur('Une erreur est survenue. Réessayez.');
+      _erreur(tr('Une erreur est survenue. Réessayez.'));
     } finally {
       if (mounted) setState(() => _chargement = false);
     }
@@ -94,7 +97,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         backgroundColor: CargoColors.bg,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          tooltip: 'Retour',
+          tooltip: tr('Retour'),
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: _retour,
         ),
@@ -115,10 +118,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Créer un compte', style: CargoTheme.display(30)),
+                      Text(
+                        tr('Créer un compte'),
+                        style: CargoTheme.display(30),
+                      ),
                       const SizedBox(height: 10),
-                      const Text(
-                        'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.',
+                      Text(
+                        tr(
+                          'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.',
+                        ),
                         style: TextStyle(
                           fontSize: 16,
                           color: CargoColors.text2,
@@ -127,7 +135,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                       const SizedBox(height: 32),
                       ChampCargo(
-                        label: 'Prénom',
+                        label: tr('Prénom'),
                         controller: _prenom,
                         hint: 'Adem',
                         textCapitalization: TextCapitalization.words,
@@ -136,7 +144,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                       const SizedBox(height: 14),
                       ChampCargo(
-                        label: 'Nom',
+                        label: tr('Nom'),
                         controller: _nom,
                         hint: 'Youssfi',
                         textCapitalization: TextCapitalization.words,
@@ -145,7 +153,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                       const SizedBox(height: 14),
                       ChampCargo(
-                        label: 'Numéro de téléphone',
+                        label: tr('Numéro de téléphone'),
                         controller: _telephone,
                         prefixe: '+216',
                         hint: '22 345 678',
@@ -161,27 +169,27 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                       const SizedBox(height: 14),
                       ChampCargo(
-                        label: 'Mot de passe',
+                        label: tr('Mot de passe'),
                         controller: _motDePasse,
                         motDePasse: true,
-                        hint: '6 caractères minimum',
+                        hint: tr('6 caractères minimum'),
                         autofillHints: const [AutofillHints.newPassword],
                         validator: Validateurs.nouveauMotDePasse,
                       ),
                       const SizedBox(height: 14),
                       ChampCargo(
-                        label: 'Confirmer le mot de passe',
+                        label: tr('Confirmer le mot de passe'),
                         controller: _confirmation,
                         motDePasse: true,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _creer(),
                         validator: (v) => v != _motDePasse.text
-                            ? 'Les mots de passe ne correspondent pas.'
+                            ? tr('Les mots de passe ne correspondent pas.')
                             : null,
                       ),
                       const SizedBox(height: 32),
                       CargoButton(
-                        label: 'Créer mon compte',
+                        label: tr('Créer mon compte'),
                         loading: _chargement,
                         onPressed: _creer,
                       ),
@@ -189,8 +197,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            'Déjà inscrit ?',
+                          Text(
+                            tr('Déjà inscrit ?'),
                             style: TextStyle(
                               color: CargoColors.muted,
                               fontSize: 15,
@@ -202,8 +210,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                               minimumSize: const Size(48, 48),
                             ),
                             onPressed: _chargement ? null : _retour,
-                            child: const Text(
-                              'Se connecter',
+                            child: Text(
+                              tr('Se connecter'),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,

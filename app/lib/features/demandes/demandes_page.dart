@@ -2,6 +2,7 @@
 // Écran « Demandes » (conducteur) : demandes reçues → Accepter / Refuser. Maquette : request.
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
@@ -40,8 +41,8 @@ class _DemandesPageState extends State<DemandesPage> {
       SnackBar(
         content: Text(
           accepter
-              ? 'Place réservée pour $nom. Il est prévenu.'
-              : 'Demande de $nom refusée.',
+              ? tr('Place réservée pour {nom}. Il est prévenu.', {'nom': nom})
+              : tr('Demande de {nom} refusée.', {'nom': nom}),
         ),
       ),
     );
@@ -57,7 +58,7 @@ class _DemandesPageState extends State<DemandesPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
           children: [
-            Text('Demandes', style: CargoTheme.display(30)),
+            Text(tr('Demandes'), style: CargoTheme.display(30)),
             const SizedBox(height: 20),
             if (_demandes.isEmpty)
               const _AucuneDemande()
@@ -71,8 +72,10 @@ class _DemandesPageState extends State<DemandesPage> {
                 const SizedBox(height: 16),
               ],
             if (aTraiter)
-              const Text(
-                'Si vous acceptez, la place est réservée et le passager est prévenu.',
+              Text(
+                tr(
+                  'Si vous acceptez, la place est réservée et le passager est prévenu.',
+                ),
                 style: TextStyle(color: CargoColors.muted, fontSize: 15),
               ),
           ],
@@ -134,8 +137,8 @@ class _CarteDemande extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Text(
-                      'Passager',
+                    Text(
+                      tr('Passager'),
                       style: TextStyle(color: CargoColors.muted, fontSize: 15),
                     ),
                   ],
@@ -152,9 +155,12 @@ class _CarteDemande extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _Ligne('Trajet', '${t.depart.adresse} → ${t.arrivee.adresse}'),
-                _Ligne('Heure', heure(t.dateHeure)),
-                _Ligne('Paiement', libellePaiement(d.modePaiement)),
+                _Ligne(
+                  tr('Trajet'),
+                  '${t.depart.adresse} → ${t.arrivee.adresse}',
+                ),
+                _Ligne(tr('Heure'), heure(t.dateHeure)),
+                _Ligne(tr('Paiement'), libellePaiement(d.modePaiement)),
               ],
             ),
           ),
@@ -164,14 +170,17 @@ class _CarteDemande extends StatelessWidget {
               children: [
                 Expanded(
                   child: CargoButton(
-                    label: 'Refuser',
+                    label: tr('Refuser'),
                     danger: true,
                     onPressed: onRefuser,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: CargoButton(label: 'Accepter', onPressed: onAccepter),
+                  child: CargoButton(
+                    label: tr('Accepter'),
+                    onPressed: onAccepter,
+                  ),
                 ),
               ],
             ),
@@ -191,9 +200,9 @@ class _Entete extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (libelle, couleur) = switch (statut) {
-      StatutDemande.enAttente => ('Nouvelle demande', CargoColors.go),
-      StatutDemande.acceptee => ('Acceptée', CargoColors.go),
-      StatutDemande.refusee => ('Refusée', CargoColors.danger),
+      StatutDemande.enAttente => (tr('Nouvelle demande'), CargoColors.go),
+      StatutDemande.acceptee => (tr('Acceptée'), CargoColors.go),
+      StatutDemande.refusee => (tr('Refusée'), CargoColors.danger),
     };
     return Row(
       children: [
@@ -257,19 +266,19 @@ class _AucuneDemande extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
           Icon(Icons.inbox_outlined, size: 48, color: CargoColors.muted),
           SizedBox(height: 12),
           Text(
-            'Aucune demande pour le moment',
+            tr('Aucune demande pour le moment'),
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           SizedBox(height: 4),
           Text(
-            'Les passagers intéressés par vos trajets apparaîtront ici.',
+            tr('Les passagers intéressés par vos trajets apparaîtront ici.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: CargoColors.muted),
           ),

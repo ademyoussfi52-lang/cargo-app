@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import 'profil_page.dart' show chargerProfilServeur;
 import 'profil_public.dart';
@@ -28,12 +29,12 @@ class ProfilConducteurPage extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         leading: context.canPop()
             ? IconButton(
-                tooltip: 'Retour',
+                tooltip: tr('Retour'),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () => context.pop(),
               )
             : null,
-        title: Text('Profil', style: CargoTheme.display(24)),
+        title: Text(tr('Profil'), style: CargoTheme.display(24)),
       ),
       body: SafeArea(
         top: false,

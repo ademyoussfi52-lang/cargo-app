@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/choix_langue.dart';
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/backend.dart';
 import '../../core/theme/app_theme.dart';
@@ -46,7 +48,7 @@ class _ProfilPageState extends State<ProfilPage> {
       appBar: AppBar(
         backgroundColor: CargoColors.bg,
         surfaceTintColor: Colors.transparent,
-        title: Text('Profil', style: CargoTheme.display(24)),
+        title: Text(tr('Profil'), style: CargoTheme.display(24)),
       ),
       body: SafeArea(
         top: false,
@@ -61,8 +63,10 @@ class _ProfilPageState extends State<ProfilPage> {
                 _CarteVerification(onVerifier: _verifier),
                 const SizedBox(height: 16),
               ],
+              const TuileLangue(),
+              const SizedBox(height: 16),
               CargoButton(
-                label: 'Se déconnecter',
+                label: tr('Se déconnecter'),
                 danger: true,
                 onPressed: _seDeconnecter,
               ),
@@ -91,13 +95,15 @@ class _CarteVerification extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Pour publier un trajet',
+          Text(
+            tr('Pour publier un trajet'),
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Ajoutez votre CIN et votre permis (recto et verso). Les passagers verront que votre identité est vérifiée.',
+          Text(
+            tr(
+              'Ajoutez votre CIN et votre permis (recto et verso). Les passagers verront que votre identité est vérifiée.',
+            ),
             style: TextStyle(
               color: CargoColors.text2,
               fontSize: 15,
@@ -105,7 +111,10 @@ class _CarteVerification extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          CargoButton(label: 'Vérifier mon identité', onPressed: onVerifier),
+          CargoButton(
+            label: tr('Vérifier mon identité'),
+            onPressed: onVerifier,
+          ),
         ],
       ),
     );

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/choix_langue.dart';
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -52,7 +54,7 @@ class _ConnexionPageState extends State<ConnexionPage> {
     } on AuthException catch (e) {
       _erreur(e.message);
     } catch (_) {
-      _erreur('Une erreur est survenue. Réessayez.');
+      _erreur(tr('Une erreur est survenue. Réessayez.'));
     } finally {
       if (mounted) setState(() => _chargement = false);
     }
@@ -75,119 +77,129 @@ class _ConnexionPageState extends State<ConnexionPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: c.maxHeight),
-              child: Center(
+        child: Stack(
+          children: [
+            LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: AutofillGroup(
-                    child: Form(
-                      key: _form,
-                      autovalidateMode: _dejaEnvoye
-                          ? AutovalidateMode.onUserInteraction
-                          : AutovalidateMode.disabled,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: 48),
-                          const LogoCargo(taille: 64),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'Covoiturez en toute confiance.',
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: CargoColors.text2,
-                            ),
-                          ),
-                          const SizedBox(height: 56),
-                          ChampCargo(
-                            label: 'Numéro de téléphone',
-                            controller: _telephone,
-                            prefixe: '+216',
-                            hint: '22 345 678',
-                            keyboardType: TextInputType.phone,
-                            autofillHints: const [
-                              AutofillHints.telephoneNumberNational,
-                            ],
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'[\d ]'),
-                              ),
-                              LengthLimitingTextInputFormatter(11),
-                            ],
-                            validator: Validateurs.telephone,
-                          ),
-                          const SizedBox(height: 14),
-                          ChampCargo(
-                            label: 'Mot de passe',
-                            controller: _motDePasse,
-                            motDePasse: true,
-                            hint: '••••••••',
-                            autofillHints: const [AutofillHints.password],
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _seConnecter(),
-                            validator: (v) => (v == null || v.isEmpty)
-                                ? 'Entrez votre mot de passe.'
-                                : null,
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: CargoColors.go,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                minimumSize: const Size(48, 48),
-                              ),
-                              onPressed: () => _erreur(
-                                'Contactez le support CarGo pour réinitialiser votre mot de passe.',
-                              ),
-                              child: const Text(
-                                'Mot de passe oublié ?',
+                  constraints: BoxConstraints(minHeight: c.maxHeight),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: AutofillGroup(
+                        child: Form(
+                          key: _form,
+                          autovalidateMode: _dejaEnvoye
+                              ? AutovalidateMode.onUserInteraction
+                              : AutovalidateMode.disabled,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(height: 48),
+                              const LogoCargo(taille: 64),
+                              const SizedBox(height: 14),
+                              Text(
+                                tr('Covoiturez en toute confiance.'),
                                 style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 18,
+                                  color: CargoColors.text2,
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 56),
+                              ChampCargo(
+                                label: tr('Numéro de téléphone'),
+                                controller: _telephone,
+                                prefixe: '+216',
+                                hint: '22 345 678',
+                                keyboardType: TextInputType.phone,
+                                autofillHints: const [
+                                  AutofillHints.telephoneNumberNational,
+                                ],
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                    RegExp(r'[\d ]'),
+                                  ),
+                                  LengthLimitingTextInputFormatter(11),
+                                ],
+                                validator: Validateurs.telephone,
+                              ),
+                              const SizedBox(height: 14),
+                              ChampCargo(
+                                label: tr('Mot de passe'),
+                                controller: _motDePasse,
+                                motDePasse: true,
+                                hint: '••••••••',
+                                autofillHints: const [AutofillHints.password],
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _seConnecter(),
+                                validator: (v) => (v == null || v.isEmpty)
+                                    ? tr('Entrez votre mot de passe.')
+                                    : null,
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: CargoColors.go,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  onPressed: () => _erreur(
+                                    tr(
+                                      'Contactez le support CarGo pour réinitialiser votre mot de passe.',
+                                    ),
+                                  ),
+                                  child: Text(
+                                    tr('Mot de passe oublié ?'),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 36),
+                              CargoButton(
+                                label: tr('Se connecter'),
+                                loading: _chargement,
+                                onPressed: _seConnecter,
+                              ),
+                              const SizedBox(height: 14),
+                              CargoButton(
+                                label: tr('Créer un compte'),
+                                outlined: true,
+                                onPressed: _chargement
+                                    ? null
+                                    : () => context.push(Routes.inscription),
+                              ),
+                              const SizedBox(height: 22),
+                              Text(
+                                tr(
+                                  'En continuant, vous acceptez les conditions d\'utilisation de CarGo.',
+                                ),
+                                style: TextStyle(
+                                  color: CargoColors.muted,
+                                  fontSize: 14,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
                           ),
-                          const SizedBox(height: 36),
-                          CargoButton(
-                            label: 'Se connecter',
-                            loading: _chargement,
-                            onPressed: _seConnecter,
-                          ),
-                          const SizedBox(height: 14),
-                          CargoButton(
-                            label: 'Créer un compte',
-                            outlined: true,
-                            onPressed: _chargement
-                                ? null
-                                : () => context.push(Routes.inscription),
-                          ),
-                          const SizedBox(height: 22),
-                          const Text(
-                            'En continuant, vous acceptez les conditions d\'utilisation de CarGo.',
-                            style: TextStyle(
-                              color: CargoColors.muted,
-                              fontSize: 14,
-                              height: 1.45,
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+            // Choix de la langue, en haut à droite (à gauche en arabe).
+            const PositionedDirectional(top: 8, end: 12, child: BoutonLangue()),
+          ],
         ),
       ),
     );

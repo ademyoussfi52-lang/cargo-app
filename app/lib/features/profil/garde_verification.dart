@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -32,9 +33,11 @@ Future<bool> exigerVerification(
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Impossible de vérifier votre compte. Vérifiez votre connexion et réessayez.',
+              tr(
+                'Impossible de vérifier votre compte. Vérifiez votre connexion et réessayez.',
+              ),
             ),
             backgroundColor: CargoColors.surface2,
             behavior: SnackBarBehavior.floating,
@@ -65,14 +68,15 @@ Future<bool> exigerVerification(
             ),
             const SizedBox(height: 14),
             Text(
-              'Vérifiez votre identité',
+              tr('Vérifiez votre identité'),
               textAlign: TextAlign.center,
               style: CargoTheme.display(22),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Avant votre premier trajet publié, ajoutez votre CIN et votre permis. '
-              'Cette étape n\'est demandée qu\'une seule fois.',
+            Text(
+              tr(
+                "Avant votre premier trajet publié, ajoutez votre CIN et votre permis. Cette étape n'est demandée qu'une seule fois.",
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: CargoColors.text2,
@@ -82,7 +86,7 @@ Future<bool> exigerVerification(
             ),
             const SizedBox(height: 22),
             CargoButton(
-              label: 'Vérifier mon identité',
+              label: tr('Vérifier mon identité'),
               onPressed: () => Navigator.pop(ctx, true),
             ),
             const SizedBox(height: 10),
@@ -92,7 +96,7 @@ Future<bool> exigerVerification(
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Plus tard', style: TextStyle(fontSize: 16)),
+              child: Text(tr('Plus tard'), style: TextStyle(fontSize: 16)),
             ),
           ],
         ),

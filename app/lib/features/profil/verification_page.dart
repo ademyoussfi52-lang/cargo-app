@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -46,8 +47,8 @@ class _VerificationPageState extends State<VerificationPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Documents envoyés : votre identité est vérifiée.'),
+        SnackBar(
+          content: Text(tr('Documents envoyés : votre identité est vérifiée.')),
           backgroundColor: CargoColors.surface2,
           behavior: SnackBarBehavior.floating,
         ),
@@ -60,7 +61,7 @@ class _VerificationPageState extends State<VerificationPage> {
     } on VerificationException catch (e) {
       _message(e.message);
     } catch (_) {
-      _message('Envoi impossible. Réessayez.');
+      _message(tr('Envoi impossible. Réessayez.'));
     } finally {
       if (mounted) setState(() => _envoi = false);
     }
@@ -94,40 +95,45 @@ class _VerificationPageState extends State<VerificationPage> {
         backgroundColor: CargoColors.bg,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          tooltip: 'Retour',
+          tooltip: tr('Retour'),
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: _retour,
         ),
-        title: Text('Vérification conducteur', style: CargoTheme.display(20)),
+        title: Text(
+          tr('Vérification conducteur'),
+          style: CargoTheme.display(20),
+        ),
       ),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
           children: [
-            const Text.rich(
+            Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'Pour la sécurité des passagers, ajoutez votre ',
+                    text: tr('Pour la sécurité des passagers, ajoutez votre '),
                   ),
                   TextSpan(
-                    text: 'CIN',
+                    text: tr('CIN'),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: CargoColors.text,
                     ),
                   ),
-                  TextSpan(text: ' et votre '),
+                  TextSpan(text: tr(' et votre ')),
                   TextSpan(
-                    text: 'permis de conduire',
+                    text: tr('permis de conduire'),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: CargoColors.text,
                     ),
                   ),
                   TextSpan(
-                    text: '. Cette étape n\'est demandée qu\'une seule fois.',
+                    text: tr(
+                      '. Cette étape n\'est demandée qu\'une seule fois.',
+                    ),
                   ),
                 ],
               ),
@@ -139,7 +145,7 @@ class _VerificationPageState extends State<VerificationPage> {
             ),
             const SizedBox(height: 22),
             _CarteDocument(
-              titre: 'Carte d\'identité (CIN)',
+              titre: tr('Carte d\'identité (CIN)'),
               icone: Icons.badge_outlined,
               recto: PieceDoc.cinRecto,
               verso: PieceDoc.cinVerso,
@@ -149,7 +155,7 @@ class _VerificationPageState extends State<VerificationPage> {
             ),
             const SizedBox(height: 16),
             _CarteDocument(
-              titre: 'Permis de conduire',
+              titre: tr('Permis de conduire'),
               icone: Icons.directions_car_outlined,
               recto: PieceDoc.permisRecto,
               verso: PieceDoc.permisVerso,
@@ -158,7 +164,7 @@ class _VerificationPageState extends State<VerificationPage> {
               onChoisir: _envoi ? null : _choisir,
             ),
             const SizedBox(height: 20),
-            const Row(
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
@@ -169,7 +175,9 @@ class _VerificationPageState extends State<VerificationPage> {
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Vos documents restent privés et ne sont jamais visibles par les autres utilisateurs.',
+                    tr(
+                      'Vos documents restent privés et ne sont jamais visibles par les autres utilisateurs.',
+                    ),
                     style: TextStyle(
                       color: CargoColors.muted,
                       fontSize: 14.5,
@@ -181,7 +189,7 @@ class _VerificationPageState extends State<VerificationPage> {
             ),
             const SizedBox(height: 22),
             CargoButton(
-              label: 'Valider mes documents',
+              label: tr('Valider mes documents'),
               loading: _envoi,
               onPressed: _complet ? _valider : null,
             ),
@@ -253,11 +261,11 @@ class _CarteDocument extends StatelessWidget {
                   border: fini ? null : Border.all(color: CargoColors.line),
                 ),
                 child: fini
-                    ? const Row(
+                    ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Ajoutée',
+                            tr('Ajoutée'),
                             style: TextStyle(
                               color: CargoColors.go,
                               fontWeight: FontWeight.w600,
@@ -287,7 +295,7 @@ class _CarteDocument extends StatelessWidget {
               Expanded(
                 child: _Emplacement(
                   face: 'recto',
-                  semantique: 'Photo du recto $nomCourt',
+                  semantique: tr('Photo du recto {doc}', {'doc': tr(nomCourt)}),
                   photo: photos[recto],
                   onTap: choisir == null ? null : () => choisir(recto),
                 ),
@@ -296,7 +304,7 @@ class _CarteDocument extends StatelessWidget {
               Expanded(
                 child: _Emplacement(
                   face: 'verso',
-                  semantique: 'Photo du verso $nomCourt',
+                  semantique: tr('Photo du verso {doc}', {'doc': tr(nomCourt)}),
                   photo: photos[verso],
                   onTap: choisir == null ? null : () => choisir(verso),
                 ),
@@ -325,11 +333,11 @@ class _Emplacement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = photo;
-    final titre = '${face[0].toUpperCase()}${face.substring(1)}';
+    final titre = tr(face == 'recto' ? 'Recto' : 'Verso');
     return Semantics(
       button: true,
       label: semantique,
-      value: image != null ? 'ajoutée' : 'à ajouter',
+      value: image != null ? tr('ajoutée') : tr('à ajouter'),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -396,7 +404,11 @@ class _Emplacement extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Photo du $face',
+                          tr(
+                            face == 'recto'
+                                ? 'Photo du recto'
+                                : 'Photo du verso',
+                          ),
                           style: const TextStyle(
                             color: CargoColors.text2,
                             fontSize: 15,
@@ -452,7 +464,7 @@ Future<Uint8List?> choisirPhotoAppareil(BuildContext context) async {
               Icons.photo_camera_outlined,
               color: CargoColors.go,
             ),
-            title: const Text('Prendre une photo'),
+            title: Text(tr('Prendre une photo')),
             onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
           ListTile(
@@ -460,7 +472,7 @@ Future<Uint8List?> choisirPhotoAppareil(BuildContext context) async {
               Icons.photo_library_outlined,
               color: CargoColors.go,
             ),
-            title: const Text('Choisir dans la galerie'),
+            title: Text(tr('Choisir dans la galerie')),
             onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),
           const SizedBox(height: 8),

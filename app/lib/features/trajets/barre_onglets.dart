@@ -6,6 +6,7 @@
 // les trois onglets restent répartis sur toute la largeur (recentrés en douceur).
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import 'mode_app.dart';
 
@@ -218,7 +219,7 @@ class _BoutonOnglet extends StatelessWidget {
                                 ? FontWeight.w600
                                 : FontWeight.w500,
                           ),
-                          child: Text(onglet.label, maxLines: 1),
+                          child: Text(tr(onglet.label), maxLines: 1),
                         ),
                       ],
                     ),
