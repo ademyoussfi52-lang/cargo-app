@@ -40,10 +40,6 @@ const Map<String, (String, String)> traductions = {
   'Numéro de téléphone': ('Phone number', 'رقم الهاتف'),
   'Mot de passe': ('Password', 'كلمة المرور'),
   'Entrez votre mot de passe.': ('Enter your password.', 'أدخل كلمة المرور.'),
-  'Contactez le support CarGo pour réinitialiser votre mot de passe.': (
-    'Contact CarGo support to reset your password.',
-    'اتصل بدعم CarGo لإعادة تعيين كلمة المرور.',
-  ),
   'Mot de passe oublié ?': ('Forgot password?', 'نسيت كلمة المرور؟'),
   'Se connecter': ('Log in', 'تسجيل الدخول'),
   'Créer un compte': ('Create an account', 'إنشاء حساب'),
@@ -70,6 +66,64 @@ const Map<String, (String, String)> traductions = {
   'Créer mon compte': ('Create my account', 'إنشاء حسابي'),
   'Déjà inscrit ?': ('Already registered?', 'لديك حساب بالفعل؟'),
   'Bienvenue {prenom} !': ('Welcome {prenom}!', 'مرحبًا {prenom}!'),
+  // Connexion par numéro ou e-mail, mot de passe oublié (Dev A)
+  'Numéro ou e-mail': ('Phone or email', 'الرقم أو البريد الإلكتروني'),
+  '22 345 678 ou nom@exemple.tn': (
+    '22 345 678 or name@example.com',
+    '22 345 678 أو name@example.com',
+  ),
+  'Adresse e-mail': ('Email address', 'البريد الإلكتروني'),
+  'Entrez votre adresse e-mail.': (
+    'Enter your email address.',
+    'أدخل بريدك الإلكتروني.',
+  ),
+  'Adresse e-mail invalide.': (
+    'Invalid email address.',
+    'بريد إلكتروني غير صالح.',
+  ),
+  'Entrez votre numéro ou votre e-mail.': (
+    'Enter your phone number or email.',
+    'أدخل رقمك أو بريدك الإلكتروني.',
+  ),
+  'Numéro à 8 chiffres ou adresse e-mail valide.': (
+    '8-digit number or valid email address.',
+    'رقم من 8 أرقام أو بريد إلكتروني صالح.',
+  ),
+  'Numéro, e-mail ou mot de passe incorrect.': (
+    'Incorrect phone, email or password.',
+    'الرقم أو البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+  ),
+  'Un compte existe déjà avec cet e-mail.': (
+    'An account already exists with this email.',
+    'يوجد حساب بهذا البريد الإلكتروني بالفعل.',
+  ),
+  'Aucun compte avec ce numéro ou cet e-mail.': (
+    'No account with this phone number or email.',
+    'لا يوجد حساب بهذا الرقم أو البريد الإلكتروني.',
+  ),
+  "Aucun e-mail n'est lié à ce compte.": (
+    'No email is linked to this account.',
+    'لا يوجد بريد إلكتروني مرتبط بهذا الحساب.',
+  ),
+  'Mot de passe oublié': ('Forgot password', 'نسيت كلمة المرور'),
+  "Entrez le numéro ou l'e-mail de votre compte. Nous enverrons à votre e-mail un lien pour choisir un nouveau mot de passe.":
+      (
+        'Enter the phone number or email of your account. We will send a link to your email to choose a new password.',
+        'أدخل رقم حسابك أو بريده الإلكتروني. سنرسل إلى بريدك رابطًا لاختيار كلمة مرور جديدة.',
+      ),
+  'Envoyer le lien': ('Send the link', 'إرسال الرابط'),
+  'Lien envoyé !': ('Link sent!', 'تم إرسال الرابط!'),
+  'Un lien a été envoyé à {email}. Ouvrez-le pour choisir un nouveau mot de passe, puis reconnectez-vous.':
+      (
+        'A link was sent to {email}. Open it to choose a new password, then log in again.',
+        'أُرسل رابط إلى {email}. افتحه لاختيار كلمة مرور جديدة، ثم سجّل الدخول من جديد.',
+      ),
+  'Rien reçu ? Regardez dans les courriers indésirables.': (
+    'Nothing received? Check your spam folder.',
+    'لم يصلك شيء؟ تحقّق من مجلد الرسائل غير المرغوب فيها.',
+  ),
+  'Retour à la connexion': ('Back to login', 'العودة إلى تسجيل الدخول'),
+  'Renvoyer le lien': ('Resend the link', 'إعادة إرسال الرابط'),
   'Afficher le mot de passe': ('Show password', 'إظهار كلمة المرور'),
   'Masquer le mot de passe': ('Hide password', 'إخفاء كلمة المرور'),
   'Entrez votre numéro de téléphone.': (
@@ -86,10 +140,6 @@ const Map<String, (String, String)> traductions = {
     '{champ} قصير جدًا.',
   ),
   'Choisissez un mot de passe.': ('Choose a password.', 'اختر كلمة مرور.'),
-  'Numéro ou mot de passe incorrect.': (
-    'Incorrect number or password.',
-    'الرقم أو كلمة المرور غير صحيحة.',
-  ),
   'Un compte existe déjà avec ce numéro.': (
     'An account already exists with this number.',
     'يوجد حساب بهذا الرقم بالفعل.',

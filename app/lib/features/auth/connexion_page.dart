@@ -1,7 +1,6 @@
 // Responsable : Dev A (Adem)
 // Écran : Connexion (maquette semaine 3 « login »).
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/choix_langue.dart';
@@ -26,7 +25,7 @@ class ConnexionPage extends StatefulWidget {
 
 class _ConnexionPageState extends State<ConnexionPage> {
   final _form = GlobalKey<FormState>();
-  final _telephone = TextEditingController();
+  final _identifiant = TextEditingController();
   final _motDePasse = TextEditingController();
   bool _chargement = false;
   bool _dejaEnvoye = false;
@@ -35,7 +34,7 @@ class _ConnexionPageState extends State<ConnexionPage> {
 
   @override
   void dispose() {
-    _telephone.dispose();
+    _identifiant.dispose();
     _motDePasse.dispose();
     super.dispose();
   }
@@ -47,7 +46,7 @@ class _ConnexionPageState extends State<ConnexionPage> {
     setState(() => _chargement = true);
     try {
       await _auth.connecter(
-        telephone: _telephone.text,
+        identifiant: _identifiant.text,
         motDePasse: _motDePasse.text,
       );
       if (mounted) context.go(Routes.accueil);
@@ -109,21 +108,15 @@ class _ConnexionPageState extends State<ConnexionPage> {
                               ),
                               const SizedBox(height: 56),
                               ChampCargo(
-                                label: tr('Numéro de téléphone'),
-                                controller: _telephone,
-                                prefixe: '+216',
-                                hint: '22 345 678',
-                                keyboardType: TextInputType.phone,
+                                label: tr('Numéro ou e-mail'),
+                                controller: _identifiant,
+                                hint: tr('22 345 678 ou nom@exemple.tn'),
+                                keyboardType: TextInputType.emailAddress,
                                 autofillHints: const [
-                                  AutofillHints.telephoneNumberNational,
+                                  AutofillHints.username,
+                                  AutofillHints.email,
                                 ],
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[\d ]'),
-                                  ),
-                                  LengthLimitingTextInputFormatter(11),
-                                ],
-                                validator: Validateurs.telephone,
+                                validator: Validateurs.identifiant,
                               ),
                               const SizedBox(height: 14),
                               ChampCargo(
@@ -148,11 +141,11 @@ class _ConnexionPageState extends State<ConnexionPage> {
                                     ),
                                     minimumSize: const Size(48, 48),
                                   ),
-                                  onPressed: () => _erreur(
-                                    tr(
-                                      'Contactez le support CarGo pour réinitialiser votre mot de passe.',
-                                    ),
-                                  ),
+                                  onPressed: _chargement
+                                      ? null
+                                      : () => context.push(
+                                          Routes.motDePasseOublie,
+                                        ),
                                   child: Text(
                                     tr('Mot de passe oublié ?'),
                                     style: TextStyle(

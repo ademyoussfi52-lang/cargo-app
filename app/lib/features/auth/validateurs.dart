@@ -13,6 +13,26 @@ class Validateurs {
     return null;
   }
 
+  static String? email(String? v) {
+    if (v == null || v.trim().isEmpty) {
+      return tr('Entrez votre adresse e-mail.');
+    }
+    if (!AuthService.estEmail(v)) return tr('Adresse e-mail invalide.');
+    return null;
+  }
+
+  /// Connexion et mot de passe oublié : numéro tunisien OU adresse e-mail.
+  static String? identifiant(String? v) {
+    if (v == null || v.trim().isEmpty) {
+      return tr('Entrez votre numéro ou votre e-mail.');
+    }
+    if (!AuthService.estEmail(v) &&
+        AuthService.normaliserTelephone(v) == null) {
+      return tr('Numéro à 8 chiffres ou adresse e-mail valide.');
+    }
+    return null;
+  }
+
   static String? nom(String? v, String champ) {
     if (v == null || v.trim().isEmpty) {
       return tr('Entrez votre {champ}.', {'champ': tr(champ)});

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/connexion_page.dart';
 import '../../features/auth/inscription_page.dart';
+import '../../features/auth/mot_de_passe_oublie_page.dart';
 import '../../features/avis/notation_page.dart';
 import '../../features/demandes/demandes_page.dart';
 import '../../features/profil/profil_conducteur_page.dart';
@@ -18,6 +19,7 @@ import '../../features/trajets/offres_page.dart';
 class Routes {
   static const connexion = '/connexion';
   static const inscription = '/inscription';
+  static const motDePasseOublie = '/mot-de-passe-oublie';
   static const accueil = '/accueil';
   static const carte = '/carte';
   static const offres = '/offres'; // ?filtre=monTrajet
@@ -35,6 +37,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.inscription,
       builder: (_, _) => const InscriptionPage(),
+    ),
+    GoRoute(
+      path: Routes.motDePasseOublie,
+      builder: (_, _) => const MotDePasseOubliePage(),
     ),
     GoRoute(path: Routes.carte, builder: (_, _) => const CartePage()),
     GoRoute(

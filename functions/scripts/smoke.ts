@@ -67,6 +67,62 @@ async function main() {
   const moi = await appel(conducteur, "profilPublic");
   if (moi.id !== profil.id) throw new Error("profilPublic sans id doit renvoyer son propre profil");
   console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
+
+  await motDePasseOublie();
   console.log("\nTOUT FONCTIONNE ✅");
+}
+
+/** Appel d'une fonction sans être connecté ; renvoie le résultat ou le message d'erreur. */
+async function appelPublic(nom: string, data: unknown) {
+  const r = await fetch(`${FN}/${nom}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data }),
+  });
+  const j = await r.json();
+  return j.error ? { erreur: String(j.error.message) } : { resultat: j.result };
+}
+
+/** Inscription avec e-mail, connexion par numéro, mot de passe oublié (lien Firebase). */
+async function motDePasseOublie() {
+  const tel = `2${String(Date.now()).slice(-7)}`;
+  const email = `test.${Date.now()}@exemple.tn`;
+  const inscrit = await appelPublic("inscription", { prenom: "Test", nom: "Oubli", telephone: tel, email, motDePasse: "ancien123" });
+  if (inscrit.erreur) throw new Error(`inscription : ${inscrit.erreur}`);
+  const doublon = await appelPublic("inscription", { prenom: "X", nom: "Y", telephone: tel, email: `autre.${email}`, motDePasse: "ancien123" });
+  if (doublon.erreur !== "TELEPHONE_DEJA_UTILISE") throw new Error(`doublon de numéro accepté : ${JSON.stringify(doublon)}`);
+  console.log("✓ inscription avec e-mail (numéro déjà utilisé refusé)");
+
+  const seConnecter = async (motDePasse: string) => {
+    const c = await appelPublic("connexionTelephone", { telephone: tel, motDePasse });
+    if (c.erreur) return c.erreur;
+    const r = await fetch(`${AUTH}/accounts:signInWithCustomToken?key=demo`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: c.resultat.jeton, returnSecureToken: true }),
+    });
+    const { idToken } = await r.json();
+    return (await appel(idToken, "monProfil")).email as string;
+  };
+  if ((await seConnecter("ancien123")) !== email) throw new Error("connexionTelephone ne connecte pas le bon compte");
+  if ((await seConnecter("mauvais")) !== "IDENTIFIANTS_INCORRECTS") throw new Error("mauvais mot de passe accepté");
+  console.log("✓ connexion par numéro (mauvais mot de passe refusé)");
+
+  const parNumero = await appelPublic("demanderNouveauMotDePasse", { identifiant: tel });
+  const parEmail = await appelPublic("demanderNouveauMotDePasse", { identifiant: email.toUpperCase() });
+  if (parNumero.resultat?.email !== "t•••@exemple.tn" || parEmail.resultat?.email !== "t•••@exemple.tn") {
+    throw new Error(`demanderNouveauMotDePasse : ${JSON.stringify([parNumero, parEmail])}`);
+  }
+  const inconnu = await appelPublic("demanderNouveauMotDePasse", { identifiant: "inconnu@exemple.tn" });
+  if (inconnu.erreur !== "COMPTE_INTROUVABLE") throw new Error(`compte inconnu : ${JSON.stringify(inconnu)}`);
+
+  // Le lien envoyé par Firebase contient un code : l'émulateur Auth le montre ici.
+  const codes = (await (await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJET}/oobCodes`)).json()).oobCodes as any[];
+  const lien = codes.filter((c) => c.email === email && c.requestType === "PASSWORD_RESET").pop();
+  if (!lien) throw new Error("aucun lien de réinitialisation envoyé");
+  console.log("✓ lien « nouveau mot de passe » envoyé (par numéro et par e-mail ; compte inconnu refusé)");
+
+  await fetch(`${AUTH}/accounts:resetPassword?key=demo`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oobCode: lien.oobCode, newPassword: "nouveau123" }),
+  });
+  if ((await seConnecter("nouveau123")) !== email) throw new Error("le nouveau mot de passe ne marche pas");
+  if ((await seConnecter("ancien123")) !== "IDENTIFIANTS_INCORRECTS") throw new Error("l'ancien mot de passe marche encore");
+  console.log("✓ nouveau mot de passe choisi via le lien, l'ancien ne marche plus");
 }
 main().catch((e) => { console.error("ÉCHEC ❌", e.message ?? e); process.exit(1); });

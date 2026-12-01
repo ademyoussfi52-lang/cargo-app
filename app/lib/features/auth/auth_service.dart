@@ -1,9 +1,11 @@
 // Responsable : Dev A (Adem)
-// Connexion / inscription par NUMÉRO DE TÉLÉPHONE + MOT DE PASSE.
-// Firebase Auth ne gère pas « téléphone + mot de passe » : on convertit le numéro
-// en identifiant interne 216XXXXXXXX@cargo.tn (jamais affiché à l'utilisateur).
+// Connexion par NUMÉRO DE TÉLÉPHONE ou E-MAIL + mot de passe ; mot de passe oublié par e-mail.
+// Le compte Firebase Auth porte la vraie adresse e-mail (Firebase envoie lui-même, gratuitement,
+// le lien « nouveau mot de passe »). Le numéro est retrouvé côté serveur (fonctions de users.ts) :
+// l'app ne voit jamais l'e-mail complet d'un autre compte.
+// (Anciens comptes : identifiant interne 216XXXXXXXX@cargo.tn, toujours accepté par le serveur.)
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../core/i18n/langue.dart';
 import '../../core/services/backend.dart';
@@ -21,8 +23,6 @@ class AuthService {
   AuthService();
   static final AuthService instance = AuthService();
 
-  static const domaineInterne = 'cargo.tn';
-
   /// Garde les 8 chiffres d'un numéro tunisien (accepte « +216 22 345 678 », « 22345678 »…).
   /// Retourne `null` si le numéro n'est pas valide.
   static String? normaliserTelephone(String saisie) {
@@ -39,16 +39,45 @@ class AuthService {
   static String formaterTelephone(String huitChiffres) =>
       '+216 ${huitChiffres.substring(0, 2)} ${huitChiffres.substring(2, 5)} ${huitChiffres.substring(5)}';
 
-  static String identifiant(String huitChiffres) =>
-      '216$huitChiffres@$domaineInterne';
+  /// Vrai si la saisie ressemble à une adresse e-mail (nom@domaine.ext).
+  static bool estEmail(String saisie) =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(saisie.trim());
+
+  /// Codes renvoyés par les fonctions serveur (users.ts) → messages traduits.
+  static String messageServeur(String code) => switch (code) {
+    'TELEPHONE_DEJA_UTILISE' => tr('Un compte existe déjà avec ce numéro.'),
+    'EMAIL_DEJA_UTILISE' => tr('Un compte existe déjà avec cet e-mail.'),
+    'EMAIL_INVALIDE' => tr('Adresse e-mail invalide.'),
+    'MOT_DE_PASSE_FAIBLE' => tr(
+      'Mot de passe trop faible (6 caractères minimum).',
+    ),
+    'IDENTIFIANTS_INCORRECTS' => tr(
+      'Numéro, e-mail ou mot de passe incorrect.',
+    ),
+    'COMPTE_INTROUVABLE' => tr('Aucun compte avec ce numéro ou cet e-mail.'),
+    'AUCUN_EMAIL' => tr("Aucun e-mail n'est lié à ce compte."),
+    'TELEPHONE_INVALIDE' => tr('Numéro de téléphone invalide.'),
+    'TROP_DE_TENTATIVES' => tr(
+      'Trop de tentatives. Réessayez dans quelques minutes.',
+    ),
+    'ENVOI_IMPOSSIBLE' => tr('Une erreur est survenue. Réessayez.'),
+    _ => tr('Une erreur est survenue ({code}).', {'code': code}),
+  };
+
+  static AuthException _depuisServeur(FirebaseFunctionsException e) {
+    if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+      return AuthException(tr('Pas de connexion internet.'));
+    }
+    return AuthException(messageServeur(e.message ?? e.code));
+  }
 
   /// Traduit les codes d'erreur Firebase Auth en messages clairs.
   static String messageErreur(String code) => switch (code) {
     'invalid-credential' ||
     'wrong-password' ||
     'user-not-found' ||
-    'invalid-email' => tr('Numéro ou mot de passe incorrect.'),
-    'email-already-in-use' => tr('Un compte existe déjà avec ce numéro.'),
+    'invalid-email' => tr('Numéro, e-mail ou mot de passe incorrect.'),
+    'email-already-in-use' => tr('Un compte existe déjà avec cet e-mail.'),
     'weak-password' => tr('Mot de passe trop faible (6 caractères minimum).'),
     'too-many-requests' => tr(
       'Trop de tentatives. Réessayez dans quelques minutes.',
@@ -85,66 +114,86 @@ class AuthService {
     }
   }
 
+  /// [identifiant] : numéro tunisien ou adresse e-mail.
   Future<void> connecter({
-    required String telephone,
+    required String identifiant,
     required String motDePasse,
   }) async {
-    final tel = normaliserTelephone(telephone);
-    if (tel == null) throw AuthException(tr('Numéro de téléphone invalide.'));
     try {
-      await _avecDelai(
-        _auth.signInWithEmailAndPassword(
-          email: identifiant(tel),
-          password: motDePasse,
+      if (estEmail(identifiant)) {
+        await _avecDelai(
+          _auth.signInWithEmailAndPassword(
+            email: identifiant.trim().toLowerCase(),
+            password: motDePasse,
+          ),
+        );
+        return;
+      }
+      final tel = normaliserTelephone(identifiant);
+      if (tel == null) {
+        throw AuthException(tr('Numéro de téléphone invalide.'));
+      }
+      // Le serveur retrouve le compte de ce numéro et vérifie le mot de passe.
+      final jeton = await _avecDelai(
+        Backend.instance.connexionTelephone(
+          telephone: tel,
+          motDePasse: motDePasse,
         ),
       );
+      await _avecDelai(_auth.signInWithCustomToken(jeton));
     } on FirebaseAuthException catch (e) {
       throw AuthException(messageErreur(e.code));
+    } on FirebaseFunctionsException catch (e) {
+      throw _depuisServeur(e);
     }
   }
 
-  /// Crée le compte Firebase puis le profil MongoDB (via la fonction `creerProfil`).
-  /// Si le compte existe déjà avec ce mot de passe (profil non créé la 1re fois), on reprend.
+  /// Le serveur crée le compte (e-mail + mot de passe) et le profil, puis on se connecte.
   Future<void> inscrire({
     required String prenom,
     required String nom,
     required String telephone,
+    required String email,
     required String motDePasse,
   }) async {
     final tel = normaliserTelephone(telephone);
     if (tel == null) throw AuthException(tr('Numéro de téléphone invalide.'));
-    try {
-      final cred = await _avecDelai(
-        _auth.createUserWithEmailAndPassword(
-          email: identifiant(tel),
-          password: motDePasse,
-        ),
-      );
-      await cred.user?.updateDisplayName('$prenom $nom');
-    } on FirebaseAuthException catch (e) {
-      if (e.code != 'email-already-in-use') {
-        throw AuthException(messageErreur(e.code));
-      }
-      await connecter(
-        telephone: tel,
-        motDePasse: motDePasse,
-      ); // reprise d'une inscription interrompue
-    }
+    final mail = email.trim().toLowerCase();
     try {
       await _avecDelai(
-        Backend.instance.creerProfil(
-          nom: nom,
+        Backend.instance.inscription(
           prenom: prenom,
-          telephone: formaterTelephone(tel),
+          nom: nom,
+          telephone: tel,
+          email: mail,
+          motDePasse: motDePasse,
         ),
       );
-    } catch (e, pile) {
-      debugPrint('creerProfil a échoué : $e\n$pile');
-      throw AuthException(
-        tr(
-          'Compte créé, mais le profil n\'a pas pu être enregistré. Réessayez.',
-        ),
+      await _avecDelai(
+        _auth.signInWithEmailAndPassword(email: mail, password: motDePasse),
       );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(messageErreur(e.code));
+    } on FirebaseFunctionsException catch (e) {
+      throw _depuisServeur(e);
+    }
+  }
+
+  /// Envoie le lien « nouveau mot de passe » à l'e-mail du compte.
+  /// Retourne l'adresse masquée (ex. « a•••@gmail.com ») à afficher.
+  Future<String> demanderNouveauMotDePasse(String identifiant) async {
+    final saisie = estEmail(identifiant)
+        ? identifiant.trim().toLowerCase()
+        : normaliserTelephone(identifiant);
+    if (saisie == null) {
+      throw AuthException(tr('Numéro à 8 chiffres ou adresse e-mail valide.'));
+    }
+    try {
+      return await _avecDelai(
+        Backend.instance.demanderNouveauMotDePasse(saisie),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      throw _depuisServeur(e);
     }
   }
 
