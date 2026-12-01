@@ -15,19 +15,11 @@ Future<ProfilPublic> chargerProfilServeur(String? id) async =>
     ProfilPublic.fromJson(await Backend.instance.profilPublic(id));
 
 class ProfilPage extends StatefulWidget {
-  const ProfilPage({
-    super.key,
-    this.charger,
-    this.deconnecter,
-    this.infosConducteur = true,
-  });
+  const ProfilPage({super.key, this.charger, this.deconnecter});
 
   /// Injectables pour les tests.
   final ChargerProfil? charger;
   final Future<void> Function()? deconnecter;
-
-  /// `false` en mode « Chercher » de l'Accueil : pas de note moyenne ni d'avis (Dev B).
-  final bool infosConducteur;
 
   @override
   State<ProfilPage> createState() => _ProfilPageState();
@@ -64,7 +56,6 @@ class _ProfilPageState extends State<ProfilPage> {
           id: null,
           builder: (context, p) => ProfilVue(
             profil: p,
-            infosConducteur: widget.infosConducteur,
             actions: [
               if (!p.estVerifie) ...[
                 _CarteVerification(onVerifier: _verifier),
