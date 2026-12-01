@@ -16,7 +16,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/lieu.dart';
 import 'adresse.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 const _centreTunis = LatLng(36.8400, 10.2000);
 

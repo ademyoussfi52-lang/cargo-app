@@ -6,7 +6,7 @@ import 'package:cargo/features/trajets/mode_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:cargo/features/trajets/verre_liquide.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 const largeurEcran = 400.0;
 

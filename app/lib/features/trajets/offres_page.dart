@@ -15,7 +15,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import 'apercu_offre.dart';
 import 'itineraire.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Trajet recherché en attendant que l'Accueil le transmette (étape 3).
 const rechercheDemo = (
@@ -183,6 +183,7 @@ class OffresPage extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false, // la liste passe sous la barre du bas
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           child: Column(
@@ -200,7 +201,6 @@ class OffresPage extends StatelessWidget {
                 onSelectionChanged: (s) => context.go(
                   s.first ? '${Routes.offres}?filtre=monTrajet' : Routes.offres,
                 ),
-                style: VerreCouleurs.selecteur,
               ),
               if (pourMonTrajet) ...[
                 const SizedBox(height: 12),
@@ -217,7 +217,9 @@ class OffresPage extends StatelessWidget {
                 child: liste.isEmpty
                     ? _AucuneOffre(pourMonTrajet: pourMonTrajet)
                     : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 24),
+                        padding: EdgeInsets.only(
+                          bottom: 24 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         itemCount: liste.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (_, i) => Builder(

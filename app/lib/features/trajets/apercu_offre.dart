@@ -15,7 +15,7 @@ import '../../models/models.dart';
 import '../demandes/format.dart' show heure;
 import '../demandes/mode_paiement_sheet.dart';
 import 'itineraire.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 enum _Choix { profil, demander }
 

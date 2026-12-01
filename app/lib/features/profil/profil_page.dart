@@ -51,6 +51,7 @@ class _ProfilPageState extends State<ProfilPage> {
         title: Text(tr('Profil'), style: CargoTheme.display(24)),
       ),
       body: SafeArea(
+        bottom: false, // le profil passe sous la barre du bas
         top: false,
         child: ProfilChargeur(
           key: ValueKey(_version),

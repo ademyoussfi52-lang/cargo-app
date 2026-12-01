@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
-import 'verre_liquide.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 /// Source de la carte (marque, non traduite).
 const _source = 'OpenStreetMap';

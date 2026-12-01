@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:cargo/features/trajets/verre_liquide.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 import 'package:cargo/features/trajets/credit_carte.dart';
 
 /// Itinéraire routier simulé (pas d'appel réseau dans les tests).

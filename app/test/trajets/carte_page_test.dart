@@ -10,7 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:cargo/features/trajets/verre_liquide.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 /// Page d'accueil factice qui ouvre la Carte et affiche le lieu renvoyé.
 class _Appelant extends StatefulWidget {

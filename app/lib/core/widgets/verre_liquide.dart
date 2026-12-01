@@ -1,63 +1,19 @@
 // Style « verre liquide » : surface translucide (floutée quand quelque chose passe derrière),
 // reflet clair en haut, bord lumineux et ombre douce.
-// Responsable : Dev B (Mouhamed Ali) — utilisé par les écrans du module trajets.
+// FICHIER PARTAGÉ — modifications via une PR dédiée (voir docs/WORKFLOW.md).
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Blancs translucides des éléments posés sur le verre (champs, tuiles, sélecteurs).
 class VerreCouleurs {
-  static const champ = Color(0x0FFFFFFF); // blanc 6 %
-  static const bord = Color(0x29FFFFFF); // blanc 16 %
-  static const actif = Color(0x3DFFFFFF); // blanc 24 % : segment choisi
+  static const champ = CargoColors.verreChamp;
+  static const bord = CargoColors.verreBord;
+  static const actif = CargoColors.verreActif;
   static const poignee = Color(0x47FFFFFF); // blanc 28 % : poignée de la fiche
   static const separateur = Color(0x1AFFFFFF); // blanc 10 %
-
-  /// Sélecteur en pilule de verre (Chercher / Publier, Toutes / Pour mon trajet).
-  static ButtonStyle get selecteur => SegmentedButton.styleFrom(
-    backgroundColor: champ,
-    foregroundColor: CargoColors.text2,
-    selectedBackgroundColor: actif,
-    selectedForegroundColor: CargoColors.text,
-    side: const BorderSide(color: bord),
-    shape: const StadiumBorder(),
-  );
-}
-
-/// Bouton principal en verre vert brillant (pilule).
-class BoutonVerre extends StatelessWidget {
-  const BoutonVerre({super.key, required this.label, this.onPressed});
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        shape: const StadiumBorder(),
-        backgroundColor: Colors.transparent,
-        disabledBackgroundColor: Colors.transparent,
-        foregroundColor: CargoColors.goDark,
-        disabledForegroundColor: CargoColors.goDark,
-        backgroundBuilder: (context, states, child) => Opacity(
-          opacity: states.contains(WidgetState.disabled) ? 0.5 : 1,
-          child: VerreLiquide(
-            teinte: TeinteVerre.vert,
-            borderRadius: const BorderRadius.all(Radius.circular(999)),
-            child: child ?? const SizedBox.shrink(),
-          ),
-        ),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
 }
 
 /// Teinte du verre.
@@ -108,12 +64,21 @@ class VerreLiquide extends StatelessWidget {
       child: padding == null ? child : Padding(padding: padding!, child: child),
     );
     if (flou > 0) {
-      verre = ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: flou, sigmaY: flou),
-          child: verre,
-        ),
+      // Le flou est une couche DERRIÈRE le contenu (et non autour) : une carte placée
+      // dans le verre (aperçu d'une offre) garde ainsi ses tuiles.
+      verre = Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: flou, sigmaY: flou),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          ClipRRect(borderRadius: borderRadius, child: verre),
+        ],
       );
     }
     if (!ombre) return verre;

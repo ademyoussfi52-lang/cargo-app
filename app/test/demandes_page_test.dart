@@ -108,4 +108,24 @@ void main() {
     );
     expect(depuis(t0, maintenant: t0.add(const Duration(days: 2))), '01/12');
   });
+
+  // La barre du bas (verre) flotte par-dessus la page : la liste passe dessous et
+  // garde en bas une marge de la hauteur de la barre (marge basse du Scaffold).
+  double margeBasListe(WidgetTester t) =>
+      (t.widget<ListView>(find.byType(ListView).first).padding! as EdgeInsets)
+          .bottom;
+
+  testWidgets(
+    'Sous la barre du bas : les demandes gardent la place de la barre',
+    (tester) async {
+      tester.view.padding = FakeViewPadding(
+        bottom: 100 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetPadding);
+      await afficher(tester, const []);
+      await tester.pumpAndSettle();
+
+      expect(margeBasListe(tester), greaterThanOrEqualTo(100));
+    },
+  );
 }
