@@ -28,9 +28,15 @@ Future<void> monterOffres(
         builder: (_, s) => OffresPage(
           pourMonTrajet: s.uri.queryParameters['filtre'] == 'monTrajet',
           offres: offres,
+          afficherCarte: false,
+          chargerItineraire: (_, _) async => null,
         ),
       ),
       GoRoute(path: Routes.accueil, builder: (_, _) => const Text('Accueil')),
+      GoRoute(
+        path: '/conducteur/:id',
+        builder: (_, s) => Text('Profil de ${s.pathParameters['id']}'),
+      ),
     ],
   );
   await tester.pumpWidget(
@@ -69,13 +75,45 @@ void main() {
     expect(find.byType(OfferCard), findsNWidgets(2));
   });
 
-  testWidgets('Toucher une offre ouvre « Mode de paiement »', (tester) async {
+  testWidgets("Toucher une offre ouvre l'aperçu, pas encore le paiement", (
+    tester,
+  ) async {
     await monterOffres(tester);
 
     await tester.tap(find.text('Sami Trabelsi'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mode de paiement'), findsOneWidget);
+    expect(find.text('Demander une place'), findsOneWidget);
+    expect(find.text('Voir le profil'), findsOneWidget);
+    expect(find.text('Mode de paiement'), findsNothing);
+  });
+
+  testWidgets(
+    "« Demander une place » dans l'aperçu ouvre « Mode de paiement »",
+    (tester) async {
+      await monterOffres(tester);
+
+      await tester.tap(find.text('Sami Trabelsi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Demander une place'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mode de paiement'), findsOneWidget);
+      expect(find.text('Voir le profil'), findsNothing);
+    },
+  );
+
+  testWidgets("« Voir le profil » ouvre le profil du conducteur", (
+    tester,
+  ) async {
+    await monterOffres(tester);
+
+    await tester.tap(find.text('Sami Trabelsi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voir le profil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profil de conducteur-demo-1'), findsOneWidget);
   });
 
   testWidgets('Aucune offre : message et retour vers l\'Accueil', (

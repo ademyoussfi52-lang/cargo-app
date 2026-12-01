@@ -1,6 +1,7 @@
 // Responsable : Dev B (Mouhamed Ali)
 // Écran : Offres de trajet — sélecteur « Toutes » / « Pour mon trajet ».
-// Toucher une offre → fenêtre « Mode de paiement » de Dev C : showModePaiementSheet(context, trajet).
+// Toucher une offre → aperçu du trajet et du conducteur (apercu_offre.dart),
+// puis « Demander une place » → fenêtre « Mode de paiement » de Dev C.
 // Étape 1 : offres et recherche fictives.
 // Étape 3 : Backend.instance.listerOffres() / rechercherTrajets(depart, arrivee).
 import 'package:flutter/material.dart';
@@ -11,7 +12,8 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
-import '../demandes/mode_paiement_sheet.dart';
+import 'apercu_offre.dart';
+import 'itineraire.dart';
 
 /// Trajet recherché en attendant que l'Accueil le transmette (étape 3).
 const rechercheDemo = (
@@ -145,11 +147,21 @@ bool offreCompatible(
 }
 
 class OffresPage extends StatelessWidget {
-  const OffresPage({super.key, this.pourMonTrajet = false, this.offres});
+  const OffresPage({
+    super.key,
+    this.pourMonTrajet = false,
+    this.offres,
+    this.afficherCarte = true,
+    this.chargerItineraire = itineraireOsrm,
+  });
   final bool pourMonTrajet;
 
   /// Offres à afficher (par défaut : [offresDemo]). Sert aussi aux tests.
   final List<Trajet>? offres;
+
+  /// Mini-carte et itinéraire de l'aperçu (désactivables dans les tests).
+  final bool afficherCarte;
+  final ChargeurItineraire chargerItineraire;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +225,12 @@ class OffresPage extends StatelessWidget {
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, i) => OfferCard(
                           trajet: liste[i],
-                          onTap: () => showModePaiementSheet(context, liste[i]),
+                          onTap: () => showApercuOffre(
+                            context,
+                            liste[i],
+                            afficherCarte: afficherCarte,
+                            chargerItineraire: chargerItineraire,
+                          ),
                         ),
                       ),
               ),
