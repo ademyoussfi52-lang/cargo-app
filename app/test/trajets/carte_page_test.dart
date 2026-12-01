@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:cargo/features/trajets/verre_liquide.dart';
 
 /// Page d'accueil factice qui ouvre la Carte et affiche le lieu renvoyé.
 class _Appelant extends StatefulWidget {
@@ -185,4 +186,20 @@ void main() {
 
     expect(find.text('Résultat : annulé'), findsOneWidget);
   });
+
+  testWidgets(
+    'Verre liquide : en-tête et panneau du bas en verre flouté sur la carte',
+    (tester) async {
+      await ouvrirCarte(tester);
+
+      Finder verreFloute(Finder contenu) => find.ancestor(
+        of: contenu,
+        matching: find.byWidgetPredicate(
+          (w) => w is VerreLiquide && w.flou > 0,
+        ),
+      );
+      expect(verreFloute(find.text('Choisir le départ')), findsOneWidget);
+      expect(verreFloute(find.text('Valider ce point')), findsOneWidget);
+    },
+  );
 }

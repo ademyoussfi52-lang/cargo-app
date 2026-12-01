@@ -307,6 +307,7 @@ const Map<String, (String, String)> traductions = {
   'par la route': ('by road', 'عبر الطريق'),
   'Choisir sur la carte': ('Choose on the map', 'اختر على الخريطة'),
   'Lieux proposés': ('Suggested places', 'أماكن مقترحة'),
+  'Crédits de la carte': ('Map credits', 'حقوق الخريطة'),
   'Recherche sur OpenStreetMap…': (
     'Searching OpenStreetMap…',
     'جارٍ البحث في OpenStreetMap…',

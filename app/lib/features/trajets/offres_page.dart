@@ -15,6 +15,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import 'apercu_offre.dart';
 import 'itineraire.dart';
+import 'verre_liquide.dart';
 
 /// Trajet recherché en attendant que l'Accueil le transmette (étape 3).
 const rechercheDemo = (
@@ -199,12 +200,7 @@ class OffresPage extends StatelessWidget {
                 onSelectionChanged: (s) => context.go(
                   s.first ? '${Routes.offres}?filtre=monTrajet' : Routes.offres,
                 ),
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: CargoColors.go,
-                  selectedForegroundColor: CargoColors.goDark,
-                  foregroundColor: CargoColors.text2,
-                  side: const BorderSide(color: CargoColors.line),
-                ),
+                style: VerreCouleurs.selecteur,
               ),
               if (pourMonTrajet) ...[
                 const SizedBox(height: 12),
@@ -262,9 +258,9 @@ class _RechercheResume extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       decoration: BoxDecoration(
-        color: CargoColors.surface2,
+        color: VerreCouleurs.champ,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: CargoColors.line),
+        border: Border.all(color: VerreCouleurs.bord),
       ),
       child: Row(
         children: [
