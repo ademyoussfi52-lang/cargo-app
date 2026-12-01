@@ -14,6 +14,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import 'profil_page.dart' show chargerProfilServeur;
+import '../../core/widgets/verre_liquide.dart';
 
 /// Signature injectable (tests) : la garde utilisée par un écran.
 typedef VerifierIdentite = Future<bool> Function(BuildContext context);
@@ -49,11 +50,8 @@ Future<bool> exigerVerification(
   if (verifie) return true;
   if (!context.mounted) return false;
 
-  final allerVerifier = await showModalBottomSheet<bool>(
+  final allerVerifier = await showFeuilleVerre<bool>(
     context: context,
-    backgroundColor: CargoColors.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),

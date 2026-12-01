@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 /// PNG 1×1 valide (pour que Image.memory puisse l'afficher).
 final _png = Uint8List.fromList([
@@ -201,5 +202,22 @@ void main() {
       'documents/uid42/cinRecto.jpg',
     );
     expect(PieceDoc.permisVerso.cle, 'permisVerso');
+  });
+
+  testWidgets('cartes CIN et permis en verre', (t) async {
+    await _ouvrir(
+      t,
+      VerificationPage(service: FauxService(), choisirPhoto: (_) async => _png),
+    );
+
+    for (final titre in ["Carte d'identité (CIN)", 'Permis de conduire']) {
+      expect(
+        find.ancestor(
+          of: find.text(titre),
+          matching: find.byType(VerreLiquide),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }

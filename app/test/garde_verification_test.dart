@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 /// Écran de test avec un bouton « PUBLIER » protégé par la garde.
 Widget _app({
@@ -118,6 +119,22 @@ void main() {
     expect(ok, isFalse);
     expect(
       find.textContaining('Impossible de vérifier votre compte'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('la fenêtre « Vérifiez votre identité » est en verre', (t) async {
+    await t.pumpWidget(_app(estVerifie: () async => false, resultat: (_) {}));
+    await t.tap(find.text('PUBLIER'));
+    await t.pumpAndSettle();
+
+    expect(
+      find.ancestor(
+        of: find.text('Vérifiez votre identité'),
+        matching: find.byWidgetPredicate(
+          (w) => w is VerreLiquide && w.flou > 0,
+        ),
+      ),
       findsOneWidget,
     );
   });

@@ -12,6 +12,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import '../auth/auth_service.dart';
 import 'profil_public.dart';
 import 'widgets/profil_vue.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 Future<ProfilPublic> chargerProfilServeur(String? id) async =>
     ProfilPublic.fromJson(await Backend.instance.profilPublic(id));
@@ -86,13 +87,10 @@ class _CarteVerification extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return VerreLiquide(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: CargoColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0x662FE07A)),
-      ),
+      borderRadius: const BorderRadius.all(Radius.circular(22)),
+      couleurBord: const Color(0x662FE07A),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 ProfilPublic _profil({bool verifie = true, List<AvisRecu>? avis}) =>
     ProfilPublic.fromJson({
@@ -263,5 +264,64 @@ void main() {
     await t.pumpAndSettle();
 
     expect(margeBasListe(t), greaterThanOrEqualTo(100));
+  });
+
+  group('Verre liquide', () {
+    Finder dansVerre(Finder f) =>
+        find.ancestor(of: f, matching: find.byType(VerreLiquide));
+
+    testWidgets('avatar, badge, tuiles, avis et ligne Langue en verre', (
+      t,
+    ) async {
+      await t.pumpWidget(
+        _app(
+          ProfilPage(
+            charger: (_) async => _profil(
+              avis: const [
+                AvisRecu(
+                  auteur: 'Hedi T.',
+                  note: 5,
+                  commentaire: 'Très prudent.',
+                  date: null,
+                ),
+              ],
+            ),
+            deconnecter: () async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      // Anneau de verre clair autour de l'avatar.
+      expect(
+        find.ancestor(
+          of: find.text('YJ'),
+          matching: find.byWidgetPredicate(
+            (w) => w is VerreLiquide && w.teinte == TeinteVerre.clair,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(dansVerre(find.text('Identité vérifiée')), findsWidgets);
+      expect(dansVerre(find.text('Note moyenne')), findsWidgets);
+      expect(dansVerre(find.text('Très prudent.')), findsWidgets);
+      await t.scrollUntilVisible(find.text('Langue'), 300);
+      expect(dansVerre(find.text('Langue')), findsWidgets);
+    });
+
+    testWidgets('carte « Pour publier un trajet » en verre', (t) async {
+      await t.pumpWidget(
+        _app(
+          ProfilPage(
+            charger: (_) async => _profil(verifie: false),
+            deconnecter: () async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      await t.scrollUntilVisible(find.text('Pour publier un trajet'), 300);
+      expect(dansVerre(find.text('Pour publier un trajet')), findsWidgets);
+    });
   });
 }
