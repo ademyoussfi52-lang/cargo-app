@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/i18n/langue.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/verre_liquide.dart';
 
 class ChampCargo extends StatefulWidget {
   const ChampCargo({
@@ -69,132 +70,129 @@ class _ChampCargoState extends State<ChampCargo> {
             : (actif || widget.controller.text.isNotEmpty)
             ? CargoColors.go
             : CargoColors.muted;
-        final couleurBord = erreur != null
+        // Bord du verre : rouge si erreur, vert pendant la saisie, sinon reflet blanc.
+        final Color? couleurBord = erreur != null
             ? CargoColors.danger
-            : (actif ? CargoColors.go : CargoColors.line);
+            : (actif ? CargoColors.go : null);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             GestureDetector(
               onTap: _focus.requestFocus,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                constraints: const BoxConstraints(minHeight: 72),
+              // Bloc de verre, comme Départ / Arrivée sur l'Accueil.
+              child: VerreLiquide(
+                borderRadius: const BorderRadius.all(Radius.circular(22)),
+                couleurBord: couleurBord,
                 padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
-                decoration: BoxDecoration(
-                  color: CargoColors.surface2,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: couleurBord,
-                    width: actif || erreur != null ? 1.5 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: couleurPastille,
-                        shape: BoxShape.circle,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: couleurPastille,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            widget.label.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              letterSpacing: 1.8,
-                              fontWeight: FontWeight.w500,
-                              color: CargoColors.muted,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.label.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                letterSpacing: 1.8,
+                                fontWeight: FontWeight.w500,
+                                color: CargoColors.text,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          // Un numéro (+216 …) se lit de gauche à droite, même en arabe.
-                          Directionality(
-                            textDirection: widget.prefixe != null
-                                ? TextDirection.ltr
-                                : Directionality.of(context),
-                            child: Row(
-                              children: [
-                                if (widget.prefixe != null) ...[
-                                  Text(
-                                    widget.prefixe!,
-                                    style: const TextStyle(
-                                      fontSize: 19,
-                                      color: CargoColors.text,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Expanded(
-                                  child: TextField(
-                                    controller: widget.controller,
-                                    focusNode: _focus,
-                                    obscureText: widget.motDePasse && _masque,
-                                    keyboardType: widget.keyboardType,
-                                    textInputAction: widget.textInputAction,
-                                    autofillHints: widget.autofillHints,
-                                    inputFormatters: widget.inputFormatters,
-                                    textCapitalization:
-                                        widget.textCapitalization,
-                                    cursorColor: CargoColors.go,
-                                    style: const TextStyle(
-                                      fontSize: 19,
-                                      color: CargoColors.text,
-                                    ),
-                                    onChanged: field.didChange,
-                                    onSubmitted: widget.onSubmitted,
-                                    // Pas de bordure ni de fond : c'est le conteneur autour qui dessine le champ
-                                    // (le thème global en ajouterait sinon).
-                                    decoration: InputDecoration(
-                                      isCollapsed: true,
-                                      filled: false,
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      errorBorder: InputBorder.none,
-                                      disabledBorder: InputBorder.none,
-                                      hintText: widget.hint,
-                                      hintStyle: const TextStyle(
-                                        color: Color(0xFF4A545E),
+                            const SizedBox(height: 4),
+                            // Un numéro (+216 …) se lit de gauche à droite, même en arabe.
+                            Directionality(
+                              textDirection: widget.prefixe != null
+                                  ? TextDirection.ltr
+                                  : Directionality.of(context),
+                              child: Row(
+                                children: [
+                                  if (widget.prefixe != null) ...[
+                                    Text(
+                                      widget.prefixe!,
+                                      style: const TextStyle(
                                         fontSize: 19,
+                                        color: CargoColors.text,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Expanded(
+                                    child: TextField(
+                                      controller: widget.controller,
+                                      focusNode: _focus,
+                                      obscureText: widget.motDePasse && _masque,
+                                      keyboardType: widget.keyboardType,
+                                      textInputAction: widget.textInputAction,
+                                      autofillHints: widget.autofillHints,
+                                      inputFormatters: widget.inputFormatters,
+                                      textCapitalization:
+                                          widget.textCapitalization,
+                                      cursorColor: CargoColors.go,
+                                      style: const TextStyle(
+                                        fontSize: 19,
+                                        color: CargoColors.text,
+                                      ),
+                                      onChanged: field.didChange,
+                                      onSubmitted: widget.onSubmitted,
+                                      // Pas de bordure ni de fond : c'est le conteneur autour qui dessine le champ
+                                      // (le thème global en ajouterait sinon).
+                                      decoration: InputDecoration(
+                                        isCollapsed: true,
+                                        filled: false,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        errorBorder: InputBorder.none,
+                                        disabledBorder: InputBorder.none,
+                                        hintText: widget.hint,
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF4A545E),
+                                          fontSize: 19,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (widget.motDePasse)
-                      // ExcludeFocus : la touche « Suivant » du clavier doit aller au champ suivant,
-                      // pas sur ce bouton.
-                      ExcludeFocus(
-                        child: IconButton(
-                          tooltip: _masque
-                              ? tr('Afficher le mot de passe')
-                              : tr('Masquer le mot de passe'),
-                          onPressed: () => setState(() => _masque = !_masque),
-                          icon: Icon(
-                            _masque
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            color: CargoColors.muted,
-                          ),
+                          ],
                         ),
                       ),
-                  ],
+                      if (widget.motDePasse)
+                        // ExcludeFocus : la touche « Suivant » du clavier doit aller au champ suivant,
+                        // pas sur ce bouton.
+                        ExcludeFocus(
+                          child: IconButton(
+                            tooltip: _masque
+                                ? tr('Afficher le mot de passe')
+                                : tr('Masquer le mot de passe'),
+                            onPressed: () => setState(() => _masque = !_masque),
+                            icon: Icon(
+                              _masque
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: CargoColors.muted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

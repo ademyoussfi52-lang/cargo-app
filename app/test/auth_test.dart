@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cargo/core/widgets/verre_liquide.dart';
 
 /// Faux service : enregistre les appels, peut simuler une erreur.
 class FauxAuth extends AuthService {
@@ -321,6 +322,22 @@ void main() {
       expect(auth.appels, ['oubli:22 345 678']);
       expect(find.textContaining('a•••@exemple.tn'), findsOneWidget);
       expect(find.text('Retour à la connexion'), findsOneWidget);
+    });
+
+    testWidgets('« Lien envoyé ! » : icône dans un rond de verre', (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(MotDePasseOubliePage(auth: auth)));
+      await t.enterText(find.byType(TextField), '22 345 678');
+      await t.tap(find.text('Envoyer le lien'));
+      await t.pumpAndSettle();
+
+      expect(
+        find.ancestor(
+          of: find.byIcon(Icons.mark_email_read_outlined),
+          matching: find.byType(VerreLiquide),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('erreur du serveur affichée', (t) async {

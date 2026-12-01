@@ -12,6 +12,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import 'auth_service.dart';
 import 'validateurs.dart';
 import 'widgets/champ_cargo.dart';
+import '../../core/widgets/verre_liquide.dart';
 
 class MotDePasseOubliePage extends StatefulWidget {
   const MotDePasseOubliePage({super.key, this.auth});
@@ -156,17 +157,16 @@ class _MotDePasseOubliePageState extends State<MotDePasseOubliePage> {
         const SizedBox(height: 24),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: CargoColors.go.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.mark_email_read_outlined,
-              color: CargoColors.go,
-              size: 32,
+          // Rond de verre autour de l'icône.
+          child: const VerreLiquide(
+            borderRadius: BorderRadius.all(Radius.circular(999)),
+            child: SizedBox.square(
+              dimension: 64,
+              child: Icon(
+                Icons.mark_email_read_outlined,
+                color: CargoColors.go,
+                size: 32,
+              ),
             ),
           ),
         ),
