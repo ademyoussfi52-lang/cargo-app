@@ -298,6 +298,15 @@ const Map<String, (String, String)> traductions = {
     '{places} مقاعد · {prix} د.ت',
   ),
 
+  // ---------- Aperçu d'une offre (Dev B, PR #40)
+  "Fermer l'aperçu": ('Close preview', 'إغلاق المعاينة'),
+  '{n} place libre': ('{n} seat left', '{n} مقعد شاغر'),
+  '{n} places libres': ('{n} seats left', '{n} مقاعد شاغرة'),
+  '{prix} DT / place': ('{prix} TND / seat', '{prix} د.ت / مقعد'),
+  'Demander une place': ('Request a seat', 'اطلب مقعدًا'),
+  'Nouveau conducteur': ('New driver', 'سائق جديد'),
+  'Voir le profil': ('View profile', 'عرض الملف الشخصي'),
+
   // ---------- Demandes et paiement (Dev C)
   'Mode de paiement': ('Payment method', 'طريقة الدفع'),
   'Espèces': ('Cash', 'نقدًا'),

@@ -39,6 +39,56 @@ Set<String> clesDuCode() {
   return cles;
 }
 
+/// Fichiers sans texte d'interface (données de démo, écrans d'aperçu pour les développeurs).
+const fichiersSansInterface = [
+  'demandes/donnees_fictives.dart',
+  'demandes/apercu.dart',
+  'core/i18n/',
+];
+
+/// Textes affichés tels quels dans toutes les langues (marque, exemples de noms).
+const textesUniversels = {'CarGo', 'OpenStreetMap', 'Adem', 'Youssfi'};
+
+/// Textes français affichés à l'écran sans passer par tr() : Text('…'), label: '…',
+/// tooltip: '…', return '…', a ? '…' : '…'… (heuristique : sert de filet de sécurité).
+List<String> textesSansTr() {
+  const lit = r'''(?:'((?:[^'\\n]|\.)*)'|"((?:[^"\\n]|\.)*)")''';
+  final contextes = [
+    RegExp(
+      r'(?:\bText\(|\b(?:label|tooltip|hintText|labelText|barrierLabel|message|semanticsLabel|texte|titre|sousTitre|title|content):|\breturn\b|\?)\s*' +
+          lit,
+    ),
+    RegExp(r'\?\s*' + lit.replaceAll('((', '(?:(') + r'\s*:\s*' + lit),
+  ];
+  final appelsTr = RegExp(r'\btr\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)');
+  final ignoree = RegExp(r'^\s*(//|import |export )|debugPrint');
+  final resultat = <String>[];
+  for (final f in Directory('lib').listSync(recursive: true)) {
+    final chemin = f.path.replaceAll(r'\', '/');
+    if (f is! File || !chemin.endsWith('.dart')) continue;
+    if (fichiersSansInterface.any(chemin.contains)) continue;
+    final code = f
+        .readAsStringSync()
+        .replaceAll(appelsTr, 'tr()')
+        .split('\n')
+        .map((l) => ignoree.hasMatch(l) ? '' : l)
+        .join('\n');
+    for (final re in contextes) {
+      for (final m in re.allMatches(code)) {
+        final s = m[1] ?? m[2] ?? '';
+        final visible = s.replaceAll(RegExp(r'\$\{[^}]*\}|\$\w+'), ' ').trim();
+        if (!RegExp('[A-Za-zÀ-ÿ]{3,}').hasMatch(visible)) continue;
+        if (textesUniversels.contains(visible)) continue;
+        if (RegExp(r'[(){}=?/$]').hasMatch(visible)) continue;
+        if (RegExp(r'^([a-z]+[A-Z]\w*|[a-z_.-]+)$').hasMatch(visible)) continue;
+        final ligne = code.substring(0, m.start).split('\n').length;
+        resultat.add('${chemin.substring(4)}:$ligne  $s');
+      }
+    }
+  }
+  return resultat;
+}
+
 Set<String> valeurs(String texte) =>
     RegExp(r'\{(\w+)\}').allMatches(texte).map((m) => m[1]!).toSet();
 
@@ -58,6 +108,10 @@ void main() {
         ...clesIndirectes,
       ].where((c) => !traductions.containsKey(c)).toList();
       expect(manquantes, isEmpty, reason: 'À ajouter dans traductions.dart');
+    });
+
+    test('aucun texte affiché sans tr() (nouvelles pages comprises)', () {
+      expect(textesSansTr(), isEmpty, reason: 'Entourer ces textes de tr(…)');
     });
 
     test('les {valeurs} sont gardées dans les trois langues', () {
