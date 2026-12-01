@@ -29,6 +29,39 @@ class Backend {
     'prenom': prenom,
     'telephone': telephone,
   });
+
+  /// Crée le compte (e-mail + mot de passe) et le profil. Sans être connecté.
+  Future<void> inscription({
+    required String prenom,
+    required String nom,
+    required String telephone,
+    required String email,
+    required String motDePasse,
+  }) => _call('inscription', {
+    'prenom': prenom,
+    'nom': nom,
+    'telephone': telephone,
+    'email': email,
+    'motDePasse': motDePasse,
+  });
+
+  /// Connexion par numéro : renvoie un jeton pour `signInWithCustomToken`.
+  Future<String> connexionTelephone({
+    required String telephone,
+    required String motDePasse,
+  }) async =>
+      (await _call('connexionTelephone', {
+            'telephone': telephone,
+            'motDePasse': motDePasse,
+          }) as Map)['jeton']
+          as String;
+
+  /// Envoie le lien « nouveau mot de passe » ; renvoie l'e-mail masqué.
+  Future<String> demanderNouveauMotDePasse(String identifiant) async =>
+      (await _call('demanderNouveauMotDePasse', {'identifiant': identifiant})
+              as Map)['email']
+          as String;
+
   Future<void> soumettreDocuments(Map<String, String> cheminsStorage) =>
       _call('soumettreDocuments', {'documents': cheminsStorage});
 

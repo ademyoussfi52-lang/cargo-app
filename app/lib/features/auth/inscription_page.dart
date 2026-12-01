@@ -1,5 +1,5 @@
 // Responsable : Dev A (Adem)
-// Écran : Créer un compte (prénom, nom, téléphone, mot de passe).
+// Écran : Créer un compte (prénom, nom, téléphone, e-mail, mot de passe).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +27,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
   final _prenom = TextEditingController();
   final _nom = TextEditingController();
   final _telephone = TextEditingController();
+  final _email = TextEditingController();
   final _motDePasse = TextEditingController();
   final _confirmation = TextEditingController();
   bool _chargement = false;
@@ -36,7 +37,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   @override
   void dispose() {
-    for (final c in [_prenom, _nom, _telephone, _motDePasse, _confirmation]) {
+    for (final c in [
+      _prenom,
+      _nom,
+      _telephone,
+      _email,
+      _motDePasse,
+      _confirmation,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -52,6 +60,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         prenom: _prenom.text.trim(),
         nom: _nom.text.trim(),
         telephone: _telephone.text,
+        email: _email.text,
         motDePasse: _motDePasse.text,
       );
       if (!mounted) return;
@@ -166,6 +175,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
                           LengthLimitingTextInputFormatter(11),
                         ],
                         validator: Validateurs.telephone,
+                      ),
+                      const SizedBox(height: 14),
+                      ChampCargo(
+                        label: tr('Adresse e-mail'),
+                        controller: _email,
+                        hint: 'nom@exemple.tn',
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        validator: Validateurs.email,
                       ),
                       const SizedBox(height: 14),
                       ChampCargo(

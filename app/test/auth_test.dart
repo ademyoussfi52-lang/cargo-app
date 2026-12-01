@@ -1,6 +1,7 @@
 import 'package:cargo/features/auth/auth_service.dart';
 import 'package:cargo/features/auth/connexion_page.dart';
 import 'package:cargo/features/auth/inscription_page.dart';
+import 'package:cargo/features/auth/mot_de_passe_oublie_page.dart';
 import 'package:cargo/features/auth/validateurs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,10 +15,10 @@ class FauxAuth extends AuthService {
 
   @override
   Future<void> connecter({
-    required String telephone,
+    required String identifiant,
     required String motDePasse,
   }) async {
-    appels.add('connecter:$telephone');
+    appels.add('connecter:$identifiant');
     if (erreur != null) throw AuthException(erreur!);
   }
 
@@ -26,10 +27,18 @@ class FauxAuth extends AuthService {
     required String prenom,
     required String nom,
     required String telephone,
+    required String email,
     required String motDePasse,
   }) async {
-    appels.add('inscrire:$prenom $nom $telephone');
+    appels.add('inscrire:$prenom $nom $telephone $email');
     if (erreur != null) throw AuthException(erreur!);
+  }
+
+  @override
+  Future<String> demanderNouveauMotDePasse(String identifiant) async {
+    appels.add('oubli:$identifiant');
+    if (erreur != null) throw AuthException(erreur!);
+    return 'a•••@exemple.tn';
   }
 }
 
@@ -44,6 +53,10 @@ Widget _app(Widget page) {
       GoRoute(
         path: '/inscription',
         builder: (_, _) => const Scaffold(body: Text('INSCRIPTION')),
+      ),
+      GoRoute(
+        path: '/mot-de-passe-oublie',
+        builder: (_, _) => const Scaffold(body: Text('OUBLI')),
       ),
     ],
   );
@@ -67,14 +80,13 @@ void main() {
       ); // ne commence pas par 2-9
       expect(AuthService.normaliserTelephone(''), isNull);
     });
-    test('identifiant interne et affichage', () {
-      expect(AuthService.identifiant('22345678'), '21622345678@cargo.tn');
+    test('affichage du numéro', () {
       expect(AuthService.formaterTelephone('22345678'), '+216 22 345 678');
     });
     test('messages d\'erreur en français', () {
       expect(
         AuthService.messageErreur('invalid-credential'),
-        'Numéro ou mot de passe incorrect.',
+        'Numéro, e-mail ou mot de passe incorrect.',
       );
       expect(
         AuthService.messageErreur('email-already-in-use'),
@@ -92,6 +104,64 @@ void main() {
       expect(Validateurs.nom('', 'nom'), 'Entrez votre nom.');
       expect(Validateurs.nom('Ben Ali', 'nom'), isNull);
     });
+    test('e-mail', () {
+      expect(Validateurs.email(''), 'Entrez votre adresse e-mail.');
+      expect(Validateurs.email('adem@'), 'Adresse e-mail invalide.');
+      expect(Validateurs.email('adem.youssfi@exemple.tn'), isNull);
+    });
+    test('identifiant : numéro ou e-mail', () {
+      expect(
+        Validateurs.identifiant(''),
+        'Entrez votre numéro ou votre e-mail.',
+      );
+      expect(
+        Validateurs.identifiant('1234'),
+        'Numéro à 8 chiffres ou adresse e-mail valide.',
+      );
+      expect(Validateurs.identifiant('22 345 678'), isNull);
+      expect(Validateurs.identifiant('adem@exemple.tn'), isNull);
+    });
+  });
+
+  group('AuthService', () {
+    test('reconnaît un e-mail', () {
+      expect(AuthService.estEmail(' Adem@Exemple.tn '), isTrue);
+      expect(AuthService.estEmail('22345678'), isFalse);
+    });
+    test('messages des erreurs du serveur', () {
+      expect(
+        AuthService.messageServeur('TELEPHONE_DEJA_UTILISE'),
+        'Un compte existe déjà avec ce numéro.',
+      );
+      expect(
+        AuthService.messageServeur('EMAIL_DEJA_UTILISE'),
+        'Un compte existe déjà avec cet e-mail.',
+      );
+      expect(
+        AuthService.messageServeur('IDENTIFIANTS_INCORRECTS'),
+        'Numéro, e-mail ou mot de passe incorrect.',
+      );
+      expect(
+        AuthService.messageServeur('COMPTE_INTROUVABLE'),
+        'Aucun compte avec ce numéro ou cet e-mail.',
+      );
+      expect(
+        AuthService.messageServeur('AUCUN_EMAIL'),
+        "Aucun e-mail n'est lié à ce compte.",
+      );
+      expect(
+        AuthService.messageServeur('TELEPHONE_INVALIDE'),
+        'Numéro de téléphone invalide.',
+      );
+      expect(
+        AuthService.messageServeur('TROP_DE_TENTATIVES'),
+        'Trop de tentatives. Réessayez dans quelques minutes.',
+      );
+      expect(
+        AuthService.messageServeur('ENVOI_IMPOSSIBLE'),
+        'Une erreur est survenue. Réessayez.',
+      );
+    });
   });
 
   group('ConnexionPage', () {
@@ -100,9 +170,27 @@ void main() {
       await t.pumpWidget(_app(ConnexionPage(auth: auth)));
       await t.tap(find.text('Se connecter'));
       await t.pump();
-      expect(find.text('Entrez votre numéro de téléphone.'), findsOneWidget);
+      expect(find.text('Entrez votre numéro ou votre e-mail.'), findsOneWidget);
       expect(find.text('Entrez votre mot de passe.'), findsOneWidget);
       expect(auth.appels, isEmpty);
+    });
+
+    testWidgets('connexion avec un e-mail', (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(ConnexionPage(auth: auth)));
+      await t.enterText(find.byType(TextField).at(0), 'adem@exemple.tn');
+      await t.enterText(find.byType(TextField).at(1), 'secret1');
+      await t.tap(find.text('Se connecter'));
+      await t.pumpAndSettle();
+      expect(auth.appels, ['connecter:adem@exemple.tn']);
+      expect(find.text('ACCUEIL'), findsOneWidget);
+    });
+
+    testWidgets('« Mot de passe oublié ? » ouvre sa page', (t) async {
+      await t.pumpWidget(_app(ConnexionPage(auth: FauxAuth())));
+      await t.tap(find.text('Mot de passe oublié ?'));
+      await t.pumpAndSettle();
+      expect(find.text('OUBLI'), findsOneWidget);
     });
 
     testWidgets('connexion réussie → Accueil', (t) async {
@@ -136,17 +224,31 @@ void main() {
   });
 
   group('InscriptionPage', () {
-    testWidgets('mots de passe différents refusés', (t) async {
-      final auth = FauxAuth();
-      await t.pumpWidget(_app(InscriptionPage(auth: auth)));
+    // Champs : 0 prénom, 1 nom, 2 téléphone, 3 e-mail, 4 mot de passe, 5 confirmation.
+    Future<void> remplir(
+      WidgetTester t, {
+      String email = 'adem@exemple.tn',
+      String confirmation = 'secret1',
+    }) async {
       final champs = find.byType(TextField);
       await t.enterText(champs.at(0), 'Adem');
       await t.enterText(champs.at(1), 'Youssfi');
-      await t.enterText(champs.at(2), '22345678');
-      await t.enterText(champs.at(3), 'secret1');
-      await t.enterText(champs.at(4), 'secret2');
+      await t.enterText(champs.at(2), '22 345 678');
+      await t.enterText(champs.at(3), email);
+      await t.enterText(champs.at(4), 'secret1');
+      await t.enterText(champs.at(5), confirmation);
+    }
+
+    Future<void> creer(WidgetTester t) async {
       await t.ensureVisible(find.text('Créer mon compte'));
       await t.tap(find.text('Créer mon compte'));
+    }
+
+    testWidgets('mots de passe différents refusés', (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(InscriptionPage(auth: auth)));
+      await remplir(t, confirmation: 'secret2');
+      await creer(t);
       await t.pump();
       expect(
         find.text('Les mots de passe ne correspondent pas.'),
@@ -155,15 +257,25 @@ void main() {
       expect(auth.appels, isEmpty);
     });
 
+    testWidgets('e-mail invalide refusé', (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(InscriptionPage(auth: auth)));
+      await remplir(t, email: 'adem@');
+      await creer(t);
+      await t.pump();
+      expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
+      expect(auth.appels, isEmpty);
+    });
+
     testWidgets(
       '« Suivant » passe du mot de passe à la confirmation (pas au bouton œil)',
       (t) async {
         await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
         final champs = find.byType(TextField);
-        await t.showKeyboard(champs.at(3));
+        await t.showKeyboard(champs.at(4));
         await t.testTextInput.receiveAction(TextInputAction.next);
         await t.pump();
-        final confirmation = t.widget<TextField>(champs.at(4));
+        final confirmation = t.widget<TextField>(champs.at(5));
         expect(confirmation.focusNode!.hasFocus, isTrue);
       },
     );
@@ -173,12 +285,7 @@ void main() {
     ) async {
       final auth = FauxAuth();
       await t.pumpWidget(_app(InscriptionPage(auth: auth)));
-      final champs = find.byType(TextField);
-      await t.enterText(champs.at(0), 'Adem');
-      await t.enterText(champs.at(1), 'Youssfi');
-      await t.enterText(champs.at(2), '22345678');
-      await t.enterText(champs.at(3), 'secret1');
-      await t.enterText(champs.at(4), 'secret1');
+      await remplir(t);
       await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pumpAndSettle();
       expect(auth.appels, hasLength(1));
@@ -187,17 +294,47 @@ void main() {
     testWidgets('inscription réussie → Accueil', (t) async {
       final auth = FauxAuth();
       await t.pumpWidget(_app(InscriptionPage(auth: auth)));
-      final champs = find.byType(TextField);
-      await t.enterText(champs.at(0), 'Adem');
-      await t.enterText(champs.at(1), 'Youssfi');
-      await t.enterText(champs.at(2), '22 345 678');
-      await t.enterText(champs.at(3), 'secret1');
-      await t.enterText(champs.at(4), 'secret1');
-      await t.ensureVisible(find.text('Créer mon compte'));
-      await t.tap(find.text('Créer mon compte'));
+      await remplir(t);
+      await creer(t);
       await t.pumpAndSettle();
-      expect(auth.appels, ['inscrire:Adem Youssfi 22 345 678']);
+      expect(auth.appels, ['inscrire:Adem Youssfi 22 345 678 adem@exemple.tn']);
       expect(find.text('ACCUEIL'), findsOneWidget);
+    });
+  });
+
+  group('MotDePasseOubliePage', () {
+    testWidgets('champ vide refusé', (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(MotDePasseOubliePage(auth: auth)));
+      await t.tap(find.text('Envoyer le lien'));
+      await t.pump();
+      expect(find.text('Entrez votre numéro ou votre e-mail.'), findsOneWidget);
+      expect(auth.appels, isEmpty);
+    });
+
+    testWidgets("envoie le lien et affiche l'e-mail masqué", (t) async {
+      final auth = FauxAuth();
+      await t.pumpWidget(_app(MotDePasseOubliePage(auth: auth)));
+      await t.enterText(find.byType(TextField), '22 345 678');
+      await t.tap(find.text('Envoyer le lien'));
+      await t.pumpAndSettle();
+      expect(auth.appels, ['oubli:22 345 678']);
+      expect(find.textContaining('a•••@exemple.tn'), findsOneWidget);
+      expect(find.text('Retour à la connexion'), findsOneWidget);
+    });
+
+    testWidgets('erreur du serveur affichée', (t) async {
+      final auth = FauxAuth()
+        ..erreur = 'Aucun compte avec ce numéro ou cet e-mail.';
+      await t.pumpWidget(_app(MotDePasseOubliePage(auth: auth)));
+      await t.enterText(find.byType(TextField), 'inconnu@exemple.tn');
+      await t.tap(find.text('Envoyer le lien'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Aucun compte avec ce numéro ou cet e-mail.'),
+        findsOneWidget,
+      );
+      expect(find.text('Retour à la connexion'), findsNothing);
     });
   });
 }
