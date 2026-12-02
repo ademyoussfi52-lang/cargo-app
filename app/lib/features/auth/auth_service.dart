@@ -114,12 +114,20 @@ class AuthService {
     }
   }
 
+  /// Ferme une session restée ouverte avant d'appeler le serveur sans compte :
+  /// si son compte n'existe plus (ex. émulateurs redémarrés), Firebase n'arrive pas
+  /// à rafraîchir le jeton et tous les appels au serveur échouent.
+  Future<void> _fermerAncienneSession() async {
+    if (utilisateurActuel != null) await _auth.signOut();
+  }
+
   /// [identifiant] : numéro tunisien ou adresse e-mail.
   Future<void> connecter({
     required String identifiant,
     required String motDePasse,
   }) async {
     try {
+      await _fermerAncienneSession();
       if (estEmail(identifiant)) {
         await _avecDelai(
           _auth.signInWithEmailAndPassword(
@@ -160,6 +168,7 @@ class AuthService {
     if (tel == null) throw AuthException(tr('Numéro de téléphone invalide.'));
     final mail = email.trim().toLowerCase();
     try {
+      await _fermerAncienneSession();
       await _avecDelai(
         Backend.instance.inscription(
           prenom: prenom,
@@ -189,6 +198,7 @@ class AuthService {
       throw AuthException(tr('Numéro à 8 chiffres ou adresse e-mail valide.'));
     }
     try {
+      await _fermerAncienneSession();
       return await _avecDelai(
         Backend.instance.demanderNouveauMotDePasse(saisie),
       );
