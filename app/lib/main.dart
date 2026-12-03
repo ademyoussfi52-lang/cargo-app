@@ -33,7 +33,8 @@ class CargoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Changer de langue reconstruit l'app ; en arabe, l'écran passe de droite à gauche.
+    // Changer de langue reconstruit l'app ; en arabe, seuls les textes changent
+    // (la mise en page ne s'inverse pas : voir cadreLangue).
     return ValueListenableBuilder(
       valueListenable: langueApp,
       builder: (_, langue, _) => MaterialApp.router(
@@ -44,7 +45,7 @@ class CargoApp extends StatelessWidget {
         locale: langue.locale,
         supportedLocales: [for (final l in Langue.values) l.locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (_, enfant) => Retraduire(child: enfant ?? const SizedBox()),
+        builder: cadreLangue,
       ),
     );
   }

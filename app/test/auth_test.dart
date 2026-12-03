@@ -166,6 +166,16 @@ void main() {
   });
 
   group('ConnexionPage', () {
+    testWidgets('l\'identifiant ne suggère plus d\'e-mail en exemple', (
+      t,
+    ) async {
+      await t.pumpWidget(_app(ConnexionPage(auth: FauxAuth())));
+      expect(find.text('22 345 678'), findsOneWidget);
+      expect(find.textContaining('nom@exemple.tn'), findsNothing);
+      // Le mot de passe garde ses points d'exemple.
+      expect(find.text('••••••••'), findsOneWidget);
+    });
+
     testWidgets('affiche les erreurs si les champs sont vides', (t) async {
       final auth = FauxAuth();
       await t.pumpWidget(_app(ConnexionPage(auth: auth)));

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:cargo/core/i18n/choix_langue.dart';
 import 'package:cargo/core/i18n/langue.dart';
 import 'package:cargo/core/i18n/traductions.dart';
+import 'package:cargo/features/trajets/barre_onglets.dart';
+import 'package:cargo/features/trajets/mode_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,7 +161,7 @@ void main() {
         locale: langue.locale,
         supportedLocales: [for (final l in Langue.values) l.locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (_, enfant) => Retraduire(child: enfant!),
+        builder: cadreLangue,
         home: ecran,
       ),
     );
@@ -192,16 +194,59 @@ void main() {
       expect(find.text('Demandes'), findsNothing);
     });
 
-    testWidgets('en arabe, l\'écran passe de droite à gauche', (t) async {
-      await t.pumpWidget(app(const Scaffold(body: TuileLangue())));
-      await t.tap(find.byKey(const Key('tuile-langue')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('langue-ar')));
-      await t.pumpAndSettle();
+    testWidgets(
+      'en arabe, le texte est traduit mais l\'écran ne s\'inverse pas',
+      (t) async {
+        await t.pumpWidget(
+          app(
+            Scaffold(
+              body: Column(
+                children: [
+                  const TuileLangue(),
+                  Row(
+                    children: [
+                      const SizedBox(key: Key('gauche'), width: 50, height: 20),
+                      const Spacer(),
+                      const SizedBox(key: Key('droite'), width: 50, height: 20),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await t.tap(find.byKey(const Key('tuile-langue')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const ValueKey('langue-ar')));
+        await t.pumpAndSettle();
 
-      final sens = Directionality.of(t.element(find.byType(TuileLangue)));
-      expect(sens, TextDirection.rtl);
-      expect(find.text('اللغة'), findsOneWidget);
+        expect(find.text('اللغة'), findsOneWidget);
+        final sens = Directionality.of(t.element(find.byType(TuileLangue)));
+        expect(sens, TextDirection.ltr);
+        expect(
+          t.getCenter(find.byKey(const Key('gauche'))).dx,
+          lessThan(t.getCenter(find.byKey(const Key('droite'))).dx),
+        );
+      },
+    );
+
+    testWidgets('en arabe, la barre du bas garde Profil à droite', (t) async {
+      langueApp.value = Langue.arabe;
+      await t.pumpWidget(
+        app(
+          Scaffold(
+            bottomNavigationBar: BarreOnglets(
+              mode: ValueNotifier(ModeAccueil.chercher),
+              indexActif: 0,
+              onChoisir: (_) {},
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      double x(String cle) => t.getCenter(find.byKey(Key('onglet-$cle'))).dx;
+      expect(x('accueil'), lessThan(x('offres')));
+      expect(x('offres'), lessThan(x('profil')));
     });
   });
 }

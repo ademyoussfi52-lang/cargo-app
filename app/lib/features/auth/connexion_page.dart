@@ -110,7 +110,7 @@ class _ConnexionPageState extends State<ConnexionPage> {
                               ChampCargo(
                                 label: tr('Numéro ou e-mail'),
                                 controller: _identifiant,
-                                hint: tr('22 345 678 ou nom@exemple.tn'),
+                                hint: '22 345 678',
                                 keyboardType: TextInputType.emailAddress,
                                 autofillHints: const [
                                   AutofillHints.username,

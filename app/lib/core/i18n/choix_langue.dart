@@ -262,3 +262,12 @@ class _RetraduireState extends State<Retraduire> {
   @override
   Widget build(BuildContext context) => widget.child;
 }
+
+/// Enveloppe de toute l'app (MaterialApp.builder) :
+/// - la mise en page reste de gauche à droite dans toutes les langues : en arabe,
+///   seuls les textes changent, la barre du bas et les écrans ne s'inversent pas ;
+/// - chaque tr('…') est relu quand la langue change (voir [Retraduire]).
+Widget cadreLangue(BuildContext context, Widget? enfant) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Retraduire(child: enfant ?? const SizedBox()),
+);
