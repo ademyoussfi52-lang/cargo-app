@@ -235,5 +235,23 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('L’onglet actif est une pilule plus large que haute', (
+      tester,
+    ) async {
+      await monterBarre(tester);
+
+      final pilule = tester.getSize(
+        find.descendant(
+          of: onglet('Accueil'),
+          matching: find.byWidgetPredicate(
+            (w) => w is VerreLiquide && w.teinte == TeinteVerre.clair,
+          ),
+        ),
+      );
+      expect(pilule.width, closeTo(largeurPiluleActive, 0.5));
+      expect(pilule.height, closeTo(hauteurPiluleActive, 0.5));
+      expect(pilule.width, greaterThan(pilule.height * 1.5));
+    });
   });
 }

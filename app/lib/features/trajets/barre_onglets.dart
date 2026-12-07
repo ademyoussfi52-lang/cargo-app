@@ -54,7 +54,10 @@ const _dureeSelection = Duration(milliseconds: 220);
 const margeBarre = 16.0;
 const margeInterieureBarre = 8.0;
 const _hauteurBarre = 64.0;
-const _diametreActif = 48.0;
+
+/// Onglet actif : pilule de verre clair, plus large que haute.
+const largeurPiluleActive = 84.0;
+const hauteurPiluleActive = 44.0;
 
 class BarreOnglets extends StatefulWidget {
   const BarreOnglets({
@@ -205,7 +208,7 @@ class _BoutonOnglet extends StatelessWidget {
         excludeFromSemantics: true,
         child: InkResponse(
           onTap: presence > 0.5 ? onTap : null,
-          radius: _diametreActif / 2 + 4,
+          radius: largeurPiluleActive / 2 + 4,
           splashColor: CargoColors.text.withValues(alpha: 0.12),
           highlightColor: Colors.transparent,
           // L'onglet qui part garde sa taille, rétrécit et s'efface ; sa place se referme.
@@ -218,11 +221,13 @@ class _BoutonOnglet extends StatelessWidget {
                 child: Transform.scale(
                   scale: 0.6 + 0.4 * presence,
                   child: SizedBox(
-                    width: 72,
+                    width: largeurPiluleActive + 12,
                     child: Center(
-                      // Onglet actif : cercle de verre clair, icône claire.
-                      child: SizedBox.square(
-                        dimension: _diametreActif,
+                      // Onglet actif : pilule de verre clair, icône claire.
+                      child: SizedBox(
+                        key: Key('pilule-${onglet.cle}'),
+                        width: largeurPiluleActive,
+                        height: hauteurPiluleActive,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
