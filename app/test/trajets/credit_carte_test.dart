@@ -30,6 +30,16 @@ void main() {
     expect(find.byTooltip('Crédits de la carte'), findsOneWidget);
   });
 
+  testWidgets('L’icône ⓘ est petite et discrète', (tester) async {
+    await monterCredit(tester);
+    await tester.pump(dureeCreditVisible);
+    await tester.pumpAndSettle();
+
+    final taille = tester.getSize(find.byType(CreditCarte));
+    expect(taille.width, lessThanOrEqualTo(tailleIconeCredit));
+    expect(taille.height, lessThanOrEqualTo(tailleIconeCredit));
+  });
+
   testWidgets('Toucher l’icône réaffiche le crédit', (tester) async {
     await monterCredit(tester);
     await tester.pump(dureeCreditVisible);

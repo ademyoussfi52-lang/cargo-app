@@ -15,6 +15,9 @@ const _source = 'OpenStreetMap';
 /// Temps pendant lequel le crédit reste affiché en entier.
 const dureeCreditVisible = Duration(seconds: 5);
 
+/// Diamètre de la petite icône ⓘ (discrète sur la carte).
+const tailleIconeCredit = 18.0;
+
 class CreditCarte extends StatefulWidget {
   const CreditCarte({super.key});
 
@@ -72,13 +75,17 @@ class _CreditCarteState extends State<CreditCarte> {
                   tooltip: tr('Crédits de la carte'),
                   onPressed: _ouvrir,
                   padding: EdgeInsets.zero,
+                  // Sans cela, Flutter agrandit la zone à 48 px et le cercle de verre avec.
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+                    width: tailleIconeCredit,
+                    height: tailleIconeCredit,
                   ),
                   icon: const Icon(
                     Icons.info_outline,
-                    size: 18,
+                    size: 10,
                     color: CargoColors.text,
                   ),
                 ),
