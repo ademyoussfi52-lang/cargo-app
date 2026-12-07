@@ -17,10 +17,13 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
+import 'adresse.dart';
+import 'carte_page.dart' show adresseDuPoint;
 import 'credit_carte.dart';
 import 'itineraire.dart';
 import 'logo_accueil.dart';
 import 'mode_app.dart';
+import 'position.dart';
 import 'recherche_lieu.dart';
 import 'serveur_trajets.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -57,6 +60,8 @@ class AccueilPage extends StatefulWidget {
     this.chargerItineraire = itineraireOsrm,
     this.chercherLieux = lieuxPhoton,
     this.publierTrajet = publicationServeur,
+    this.localiser = positionGps,
+    this.chercherAdresse = adresseNominatim,
     this.mode,
   });
 
@@ -74,6 +79,12 @@ class AccueilPage extends StatefulWidget {
 
   /// Envoi du trajet au serveur. Injectable pour les tests.
   final PublieurTrajet publierTrajet;
+
+  /// Position GPS du téléphone. Injectable pour les tests.
+  final Localisateur localiser;
+
+  /// Nom réel d'un point (pour « Ma position »). Injectable pour les tests.
+  final ChercheurAdresse chercherAdresse;
 
   /// Chercher / Publier, partagé avec la barre du bas et le Profil (par défaut : [modeApp]).
   final ValueNotifier<ModeAccueil>? mode;
@@ -126,6 +137,10 @@ class _AccueilPageState extends State<AccueilPage> {
   /// Publication envoyée, réponse du serveur attendue (bouton bloqué).
   bool _publicationEnCours = false;
 
+  /// Dernière position GPS connue (point bleu sur la carte), et recherche en cours.
+  LatLng? _maPosition;
+  bool _localisationEnCours = false;
+
   Itineraire? _itineraire;
   bool _calculItineraire = false;
 
@@ -143,6 +158,51 @@ class _AccueilPageState extends State<AccueilPage> {
     _focusDepart.addListener(() => _focusChange(depart: true));
     _focusArrivee.addListener(() => _focusChange(depart: false));
     _modePartage.addListener(_modeChange);
+    _localiserAuDemarrage();
+  }
+
+  /// Au démarrage : point bleu et carte centrée sur l'utilisateur, si la position est permise.
+  /// Silencieux en cas d'échec : « Ma position » expliquera le problème si on la choisit.
+  Future<void> _localiserAuDemarrage() async {
+    try {
+      final p = await widget.localiser();
+      if (!mounted) return;
+      setState(() => _maPosition = p);
+      if (_depart == null && _arrivee == null && widget.afficherCarte) {
+        _carte.move(p, 14);
+      }
+    } catch (_) {
+      // Position refusée, GPS coupé, carte pas encore prête… : la carte reste sur Tunis.
+    }
+  }
+
+  /// « Ma position » comme départ : position GPS puis nom réel du lieu.
+  Future<void> _utiliserMaPosition() async {
+    if (_localisationEnCours) return;
+    setState(() => _localisationEnCours = true);
+    try {
+      final p = await widget.localiser();
+      String? nom;
+      try {
+        nom = await widget.chercherAdresse(p);
+      } catch (_) {
+        nom = null;
+      }
+      if (!mounted) return;
+      setState(() => _maPosition = p);
+      _choisirLieu(
+        Lieu(
+          adresse: nom ?? adresseDuPoint(p),
+          latitude: p.latitude,
+          longitude: p.longitude,
+        ),
+        depart: true,
+      );
+    } on PositionIndisponible catch (e) {
+      if (mounted) signalerProblemePosition(context, e.probleme);
+    } finally {
+      if (mounted) setState(() => _localisationEnCours = false);
+    }
   }
 
   @override
@@ -548,6 +608,14 @@ class _AccueilPageState extends State<AccueilPage> {
           PolylineLayer(polylines: [_trace()]),
         MarkerLayer(
           markers: [
+            if (_maPosition != null)
+              Marker(
+                key: const Key('ma-position'),
+                point: _maPosition!,
+                width: 40,
+                height: 40,
+                child: const PointMaPosition(),
+              ),
             if (_depart != null) _repere(_depart!, CargoColors.go),
             if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
           ],
@@ -645,6 +713,10 @@ class _AccueilPageState extends State<AccueilPage> {
               lieux: _suggestions,
               rechercheEnCours: _rechercheEnCours,
               onChoisir: (l) => _choisirLieu(l, depart: _saisie ?? true),
+              // « Ma position » en tête des suggestions du départ, avant de taper.
+              maPosition: _saisie == true && _requete.trim().isEmpty,
+              localisationEnCours: _localisationEnCours,
+              onMaPosition: _utiliserMaPosition,
             ),
           ],
         ),
@@ -1128,12 +1200,20 @@ class _Suggestions extends StatelessWidget {
     required this.lieux,
     required this.rechercheEnCours,
     required this.onChoisir,
+    required this.maPosition,
+    required this.localisationEnCours,
+    required this.onMaPosition,
   });
   final bool ouvert;
   final String requete;
   final List<Lieu> lieux;
   final bool rechercheEnCours;
   final ValueChanged<Lieu> onChoisir;
+
+  /// Ligne « Ma position » affichée en premier.
+  final bool maPosition;
+  final bool localisationEnCours;
+  final VoidCallback onMaPosition;
 
   @override
   Widget build(BuildContext context) {
@@ -1157,6 +1237,11 @@ class _Suggestions extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (maPosition)
+                      _LigneMaPosition(
+                        enCours: localisationEnCours,
+                        onTap: onMaPosition,
+                      ),
                     if (requete.trim().isEmpty)
                       Padding(
                         padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -1282,6 +1367,76 @@ class _LigneSuggestion extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « Ma position » : le départ est la position GPS du téléphone.
+class _LigneMaPosition extends StatelessWidget {
+  const _LigneMaPosition({required this.enCours, required this.onTap});
+  final bool enCours;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const Key('suggestion-ma-position'),
+      onTap: enCours ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: CargoColors.blue.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: enCours
+                  ? const Padding(
+                      padding: EdgeInsets.all(9),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: CargoColors.blue,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.my_location,
+                      color: CargoColors.blue,
+                      size: 20,
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Ma position'),
+                    style: const TextStyle(
+                      color: CargoColors.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    enCours
+                        ? tr('Localisation en cours…')
+                        : tr('Partir de là où vous êtes'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: CargoColors.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

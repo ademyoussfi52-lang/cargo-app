@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/core/theme/app_theme.dart';
 import 'package:cargo/features/trajets/accueil_page.dart';
+import 'package:cargo/features/trajets/adresse.dart';
 import 'package:cargo/features/trajets/itineraire.dart';
+import 'package:cargo/features/trajets/position.dart';
 import 'package:cargo/features/trajets/recherche_lieu.dart';
 import 'package:cargo/features/trajets/serveur_trajets.dart';
 import 'package:cargo/models/lieu.dart';
@@ -39,6 +41,7 @@ const lieuCarte = Lieu(
 /// [recherche] : faux service de recherche d'adresse (par défaut : aucun résultat).
 /// [mode] : mode Chercher / Publier partagé avec la barre du bas (par défaut : un neuf, en Chercher).
 /// [publier] : faux envoi au serveur (par défaut : réussi).
+/// [localiser] : faux GPS (par défaut : position refusée) ; [adresse] : faux nom d'un point.
 Future<void> monterAccueil(
   WidgetTester tester, {
   bool verifie = true,
@@ -46,6 +49,8 @@ Future<void> monterAccueil(
   ChercheurLieux? recherche,
   ValueNotifier<ModeAccueil>? mode,
   PublieurTrajet? publier,
+  Localisateur? localiser,
+  ChercheurAdresse? adresse,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -70,6 +75,11 @@ Future<void> monterAccueil(
                 required places,
                 required prix,
               }) async => 'trajet-test',
+          localiser:
+              localiser ??
+              () async =>
+                  throw const PositionIndisponible(ProblemePosition.refusee),
+          chercherAdresse: adresse ?? (_) async => null,
           mode: mode ?? ValueNotifier(ModeAccueil.chercher),
         ),
       ),
@@ -377,6 +387,149 @@ void main() {
 
     expect(find.textContaining('Trajet publié'), findsNothing);
     expect(offresModifiees.value, 0);
+  });
+
+  group('Ma position (GPS)', () {
+    const ici = LatLng(36.8920, 10.1875);
+
+    testWidgets('« Ma position » en tête des suggestions du départ seulement', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('suggestion-ma-position')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('suggestion-ma-position'))).dy,
+        lessThan(tester.getTopLeft(find.text('Lieux proposés')).dy),
+      );
+
+      // En tapant un nom, elle laisse la place aux résultats.
+      await tester.enterText(find.byKey(const Key('champ-depart')), 'Ari');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('suggestion-ma-position')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('champ-arrivee')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('suggestion-ma-position')), findsNothing);
+    });
+
+    testWidgets(
+      "Choisir « Ma position » : départ = nom réel du lieu, puis on passe à l'arrivée",
+      (tester) async {
+        LatLng? pointNomme;
+        await monterAccueil(
+          tester,
+          localiser: () async => ici,
+          adresse: (p) async {
+            pointNomme = p;
+            return "Rue de l'Université, Ariana";
+          },
+        );
+
+        await choisir(tester, 'champ-depart', 'ma-position');
+
+        expect(pointNomme, ici);
+        expect(
+          texteDuChamp(tester, 'champ-depart'),
+          "Rue de l'Université, Ariana",
+        );
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'arrivee',
+          reason: "l'arrivée manque : on enchaîne dessus",
+        );
+      },
+    );
+
+    testWidgets('Sans nom trouvé : le départ garde les coordonnées', (
+      tester,
+    ) async {
+      await monterAccueil(tester, localiser: () async => ici);
+
+      await choisir(tester, 'champ-depart', 'ma-position');
+
+      expect(
+        texteDuChamp(tester, 'champ-depart'),
+        'Point sur la carte (36.8920, 10.1875)',
+      );
+    });
+
+    testWidgets('Position refusée : message clair, départ toujours vide', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+
+      await choisir(tester, 'champ-depart', 'ma-position');
+
+      expect(
+        find.text(
+          "CarGo n'a pas accès à votre position. Autorisez-la pour l'utiliser comme départ.",
+        ),
+        findsOneWidget,
+      );
+      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+    });
+
+    testWidgets('GPS coupé : message avec un bouton « Réglages »', (
+      tester,
+    ) async {
+      await monterAccueil(
+        tester,
+        localiser: () async =>
+            throw const PositionIndisponible(ProblemePosition.serviceDesactive),
+      );
+
+      await choisir(tester, 'champ-depart', 'ma-position');
+
+      expect(
+        find.text(
+          'Activez la localisation de votre téléphone pour utiliser votre position.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(SnackBarAction, 'Réglages'), findsOneWidget);
+    });
+
+    testWidgets('Pendant la localisation : indicateur, un seul appel au GPS', (
+      tester,
+    ) async {
+      final reponse = Completer<LatLng>();
+      var appels = 0;
+      // 1er appel : démarrage de l'écran (refusé) ; les suivants : « Ma position ».
+      await monterAccueil(
+        tester,
+        localiser: () {
+          appels++;
+          if (appels == 1) {
+            return Future.error(
+              const PositionIndisponible(ProblemePosition.refusee),
+            );
+          }
+          return reponse.future;
+        },
+      );
+
+      await tester.tap(find.byKey(const Key('champ-depart')));
+      await tester.pumpAndSettle();
+      final ligne = find.byKey(const Key('suggestion-ma-position'));
+      await tester.ensureVisible(ligne);
+      await tester.pumpAndSettle();
+      await tester.tap(ligne);
+      await tester.pump();
+      expect(find.text('Localisation en cours…'), findsOneWidget);
+      await tester.tap(ligne, warnIfMissed: false);
+      await tester.pump();
+
+      expect(appels, 2);
+      reponse.complete(ici);
+      await tester.pumpAndSettle();
+      expect(
+        texteDuChamp(tester, 'champ-depart'),
+        'Point sur la carte (36.8920, 10.1875)',
+      );
+    });
   });
 
   group('Saisie des lieux (sans fenêtre)', () {

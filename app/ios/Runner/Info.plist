@@ -70,5 +70,7 @@
 	<string>CarGo utilise l'appareil photo pour photographier votre CIN et votre permis (vérification conducteur).</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CarGo accède à vos photos pour ajouter votre CIN et votre permis (vérification conducteur).</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>CarGo utilise votre position pour la montrer sur la carte et la proposer comme point de départ.</string>
 </dict>
 </plist>

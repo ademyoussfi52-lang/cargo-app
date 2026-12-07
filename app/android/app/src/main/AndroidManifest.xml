@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Serveur, carte et itinéraires (ajoutée automatiquement en debug, pas dans l'APK final). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Position GPS sur la carte (départ = « Ma position »), seulement quand l'appli est ouverte. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="CarGo"
         android:name="${applicationName}"
