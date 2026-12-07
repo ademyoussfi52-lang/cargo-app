@@ -207,7 +207,7 @@ class _ApercuOffreState extends State<ApercuOffre> {
               _Puce(
                 icone: Icons.payments_outlined,
                 texte: tr('{prix} DT / place', {
-                  'prix': t.prixParPlace.toStringAsFixed(0),
+                  'prix': prixTexte(t.prixParPlace),
                 }),
               ),
             ],

@@ -421,6 +421,10 @@ const Map<String, (String, String)> traductions = {
     '{places} seats · {prix} TND',
     '{places} مقاعد · {prix} د.ت',
   ),
+  '{places} place · {prix} DT': (
+    '{places} seat · {prix} TND',
+    '{places} مقعد · {prix} د.ت',
+  ),
 
   // ---------- Aperçu d'une offre (Dev B, PR #40)
   "Fermer l'aperçu": ('Close preview', 'إغلاق المعاينة'),

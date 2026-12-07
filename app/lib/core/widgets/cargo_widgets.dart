@@ -104,6 +104,12 @@ class CargoButton extends StatelessWidget {
   }
 }
 
+/// Prix en dinars sans zéros inutiles : 4 → « 4 », 3.5 → « 3,5 », 2.25 → « 2,25 ».
+String prixTexte(double prix) => prix
+    .toStringAsFixed(2)
+    .replaceFirst(RegExp(r'\.?0+$'), '')
+    .replaceAll('.', ',');
+
 /// Carte d'offre (nom, note, heure, places, prix, trajet).
 class OfferCard extends StatelessWidget {
   const OfferCard({
@@ -119,6 +125,10 @@ class OfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final heure = TimeOfDay.fromDateTime(trajet.dateHeure).format(context);
+    final placesPrix = {
+      'places': trajet.placesLibres,
+      'prix': prixTexte(trajet.prixParPlace),
+    };
     const rayon = BorderRadius.all(Radius.circular(24));
     // Carte en verre liquide ; « Votre offre » garde son bord vert.
     return VerreLiquide(
@@ -177,10 +187,9 @@ class OfferCard extends StatelessWidget {
                       children: [
                         Text(heure, style: CargoTheme.display(17)),
                         Text(
-                          tr('{places} places · {prix} DT', {
-                            'places': trajet.placesLibres,
-                            'prix': trajet.prixParPlace.toStringAsFixed(0),
-                          }),
+                          trajet.placesLibres > 1
+                              ? tr('{places} places · {prix} DT', placesPrix)
+                              : tr('{places} place · {prix} DT', placesPrix),
                           style: const TextStyle(
                             color: CargoColors.muted,
                             fontSize: 13,
