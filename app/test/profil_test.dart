@@ -270,9 +270,7 @@ void main() {
     Finder dansVerre(Finder f) =>
         find.ancestor(of: f, matching: find.byType(VerreLiquide));
 
-    testWidgets('avatar, badge, tuiles, avis et ligne Langue en verre', (
-      t,
-    ) async {
+    testWidgets('avatar, badge, tuiles et avis en verre', (t) async {
       await t.pumpWidget(
         _app(
           ProfilPage(
@@ -305,8 +303,23 @@ void main() {
       expect(dansVerre(find.text('Identité vérifiée')), findsWidgets);
       expect(dansVerre(find.text('Note moyenne')), findsWidgets);
       expect(dansVerre(find.text('Très prudent.')), findsWidgets);
-      await t.scrollUntilVisible(find.text('Langue'), 300);
-      expect(dansVerre(find.text('Langue')), findsWidgets);
+    });
+
+    testWidgets('la langue n'
+        'est plus dans le Profil (elle est dans Paramètres)', (t) async {
+      await t.pumpWidget(
+        _app(
+          ProfilPage(charger: (_) async => _profil(), deconnecter: () async {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Se déconnecter'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Langue'), findsNothing);
+      expect(find.byKey(const Key('tuile-langue')), findsNothing);
     });
 
     testWidgets('carte « Pour publier un trajet » en verre', (t) async {

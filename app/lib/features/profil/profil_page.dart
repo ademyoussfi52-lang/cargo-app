@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/i18n/choix_langue.dart';
 import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/backend.dart';
@@ -13,6 +12,7 @@ import '../auth/auth_service.dart';
 import 'profil_public.dart';
 import 'widgets/profil_vue.dart';
 import '../../core/widgets/verre_liquide.dart';
+import '../menu/menu_lateral.dart';
 
 Future<ProfilPublic> chargerProfilServeur(String? id) async =>
     ProfilPublic.fromJson(await Backend.instance.profilPublic(id));
@@ -49,7 +49,12 @@ class _ProfilPageState extends State<ProfilPage> {
       appBar: AppBar(
         backgroundColor: CargoColors.bg,
         surfaceTintColor: Colors.transparent,
-        title: Text(tr('Profil'), style: CargoTheme.display(24)),
+        title: Row(
+          children: [
+            const BoutonMenu(),
+            Text(tr('Profil'), style: CargoTheme.display(24)),
+          ],
+        ),
       ),
       body: SafeArea(
         bottom: false, // le profil passe sous la barre du bas
@@ -65,8 +70,6 @@ class _ProfilPageState extends State<ProfilPage> {
                 _CarteVerification(onVerifier: _verifier),
                 const SizedBox(height: 16),
               ],
-              const TuileLangue(),
-              const SizedBox(height: 16),
               CargoButton(
                 label: tr('Se déconnecter'),
                 danger: true,

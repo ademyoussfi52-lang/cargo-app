@@ -19,6 +19,7 @@ import 'apercu_offre.dart';
 import 'itineraire.dart';
 import 'serveur_trajets.dart';
 import '../../core/widgets/verre_liquide.dart';
+import '../menu/menu_lateral.dart';
 
 class OffresPage extends StatefulWidget {
   const OffresPage({
@@ -128,7 +129,17 @@ class _OffresPageState extends State<OffresPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(tr('Offres de trajet'), style: CargoTheme.display(22)),
+              Row(
+                children: [
+                  const BoutonMenu(),
+                  Expanded(
+                    child: Text(
+                      tr('Offres de trajet'),
+                      style: CargoTheme.display(22),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
                 segments: [

@@ -507,4 +507,197 @@ const Map<String, (String, String)> traductions = {
     'You gave {n} out of 5. Your review helps other passengers.',
     'لقد منحت {n} من 5. تقييمك يساعد الركاب الآخرين.',
   ),
+
+  // ---------- Menu ☰, Paramètres, guide, aide, à propos (Dev C)
+  'Ouvrir le menu': ('Open the menu', 'فتح القائمة'),
+  'Fermer le menu': ('Close the menu', 'إغلاق القائمة'),
+  'Mon profil': ('My profile', 'ملفي الشخصي'),
+  'Voir et modifier': ('View and edit', 'عرض وتعديل'),
+  'Paramètres': ('Settings', 'الإعدادات'),
+  'Comment utiliser CarGo': ('How to use CarGo', 'كيفية استخدام CarGo'),
+  'Aide et questions': ('Help and questions', 'المساعدة والأسئلة'),
+  'À propos de CarGo': ('About CarGo', 'حول CarGo'),
+  "Version {v} · Projet SUP'COM 2026-2027": (
+    "Version {v} · SUP'COM project 2026-2027",
+    "الإصدار {v} · مشروع SUP'COM 2026-2027",
+  ),
+  'Version {v}': ('Version {v}', 'الإصدار {v}'),
+  'Version': ('Version', 'الإصدار'),
+  'Général': ('General', 'عام'),
+  'Notifications': ('Notifications', 'الإشعارات'),
+  'Compte': ('Account', 'الحساب'),
+  'Changer le mot de passe': ('Change password', 'تغيير كلمة المرور'),
+  'À propos': ('About', 'حول التطبيق'),
+  'Conducteur': ('Driver', 'سائق'),
+  "Sur l'Accueil, indiquez le départ, l'arrivée et l'heure.": (
+    'On Home, enter the departure, the destination and the time.',
+    'في الصفحة الرئيسية، أدخل نقطة الانطلاق والوصول والوقت.',
+  ),
+  'Comparez les offres': ('Compare the offers', 'قارن العروض'),
+  "Regardez le prix, l'heure et la note de chaque conducteur.": (
+    "Check each driver's price, time and rating.",
+    'اطّلع على السعر والوقت وتقييم كل سائق.',
+  ),
+  'Réservez et payez': ('Book and pay', 'احجز وادفع'),
+  'Envoyez une demande, puis choisissez espèces ou carte.': (
+    'Send a request, then choose cash or card.',
+    'أرسل طلبًا، ثم اختر الدفع نقدًا أو بالبطاقة.',
+  ),
+  'Notez votre conducteur': ('Rate your driver', 'قيّم سائقك'),
+  'Après le trajet, donnez des étoiles et un commentaire.': (
+    'After the trip, give stars and a comment.',
+    'بعد الرحلة، امنح نجومًا واكتب تعليقًا.',
+  ),
+  'Passez en mode Publier': ('Switch to Publish mode', 'انتقل إلى وضع النشر'),
+  "Sur l'Accueil, touchez « Publier ».": (
+    'On Home, tap “Publish”.',
+    'في الصفحة الرئيسية، اضغط على «نشر».',
+  ),
+  'Publiez votre trajet': ('Publish your trip', 'انشر رحلتك'),
+  "Indiquez le départ, l'arrivée, l'heure, les places et le prix.": (
+    'Enter the departure, the destination, the time, the seats and the price.',
+    'أدخل نقطة الانطلاق والوصول والوقت وعدد المقاعد والسعر.',
+  ),
+  'Acceptez les passagers': ('Accept passengers', 'اقبل الركاب'),
+  "Dans l'onglet Demandes, acceptez ou refusez chaque demande.": (
+    'In the Requests tab, accept or decline each request.',
+    'في تبويب الطلبات، اقبل كل طلب أو ارفضه.',
+  ),
+  'Partez ensemble': ('Travel together', 'انطلقوا معًا'),
+  'Après le trajet, vos passagers vous donnent une note.': (
+    'After the trip, your passengers rate you.',
+    'بعد الرحلة، يمنحك ركابك تقييمًا.',
+  ),
+  'Une question ?': ('A question?', 'لديك سؤال؟'),
+  "Voir l'aide et les questions fréquentes": (
+    'See help and frequently asked questions',
+    'عرض المساعدة والأسئلة الشائعة',
+  ),
+  'Comment réserver un trajet ?': ('How do I book a trip?', 'كيف أحجز رحلة؟'),
+  "Sur l'Accueil, choisissez « Chercher » et indiquez votre trajet. Choisissez ensuite une offre et envoyez une demande au conducteur.":
+      (
+        'On Home, choose “Search” and enter your trip. Then pick an offer and send a request to the driver.',
+        'في الصفحة الرئيسية، اختر «بحث» وأدخل رحلتك. ثم اختر عرضًا وأرسل طلبًا إلى السائق.',
+      ),
+  'Comment payer mon trajet ?': (
+    'How do I pay for my trip?',
+    'كيف أدفع ثمن رحلتي؟',
+  ),
+  'En envoyant votre demande, choisissez « Espèces » ou « Carte ».': (
+    'When you send your request, choose “Cash” or “Card”.',
+    'عند إرسال طلبك، اختر «نقدًا» أو «بطاقة».',
+  ),
+  'Comment proposer un trajet ?': ('How do I offer a trip?', 'كيف أعرض رحلة؟'),
+  "Sur l'Accueil, choisissez « Publier », puis indiquez le départ, l'arrivée, l'heure, les places et le prix.":
+      (
+        'On Home, choose “Publish”, then enter the departure, the destination, the time, the seats and the price.',
+        'في الصفحة الرئيسية، اختر «نشر»، ثم أدخل نقطة الانطلاق والوصول والوقت وعدد المقاعد والسعر.',
+      ),
+  'Pourquoi vérifier mon identité ?': (
+    'Why verify my identity?',
+    'لماذا أتحقق من هويتي؟',
+  ),
+  "Pour la sécurité de tous : envoyez votre carte d'identité, et votre permis si vous conduisez. Ouvrez Paramètres › Vérifier mon identité.":
+      (
+        'For everyone’s safety: send your ID card, and your driving licence if you drive. Open Settings › Verify my identity.',
+        'من أجل سلامة الجميع: أرسل بطاقة هويتك، ورخصة السياقة إن كنت تقود. افتح الإعدادات › التحقق من هويتي.',
+      ),
+  'Comment noter un conducteur ?': (
+    'How do I rate a driver?',
+    'كيف أقيّم سائقًا؟',
+  ),
+  'Après le trajet, donnez de 1 à 5 étoiles et, si vous voulez, un commentaire.':
+      (
+        'After the trip, give 1 to 5 stars and, if you like, a comment.',
+        'بعد الرحلة، امنح من 1 إلى 5 نجوم، وإن شئت اكتب تعليقًا.',
+      ),
+  'Comment changer la langue ?': (
+    'How do I change the language?',
+    'كيف أغيّر اللغة؟',
+  ),
+  'Ouvrez Paramètres › Langue et choisissez votre langue.': (
+    'Open Settings › Language and choose your language.',
+    'افتح الإعدادات › اللغة واختر لغتك.',
+  ),
+  "J'ai oublié mon mot de passe": ('I forgot my password', 'نسيت كلمة المرور'),
+  "Sur l'écran de connexion, touchez « Mot de passe oublié ? » : vous recevrez un lien par e-mail.":
+      (
+        'On the login screen, tap “Forgot password?”: you will receive a link by e-mail.',
+        'في شاشة تسجيل الدخول، اضغط على «نسيت كلمة المرور؟»: ستتلقى رابطًا عبر البريد الإلكتروني.',
+      ),
+  "CarGo est une application de covoiturage réalisée par des étudiants de SUP'COM, dans le module Développement d'applications mobiles (2026-2027).":
+      (
+        "CarGo is a carpooling app made by SUP'COM students for the Mobile app development course (2026-2027).",
+        'CarGo تطبيق للنقل المشترك أنجزه طلبة SUP\'COM في إطار مادة تطوير تطبيقات الهاتف (2026-2027).',
+      ),
+  "L'équipe": ('The team', 'الفريق'),
+  // Conditions d'utilisation
+  "Conditions d'utilisation": ('Terms of use', 'شروط الاستخدام'),
+  'Dernière mise à jour : 7 décembre 2026': (
+    'Last updated: 7 December 2026',
+    'آخر تحديث: 7 ديسمبر 2026',
+  ),
+  'Le service': ('The service', 'الخدمة'),
+  "CarGo met en relation des conducteurs et des passagers qui font le même trajet, pour partager les frais de route. CarGo n'est pas une entreprise de transport : chaque trajet est un accord entre le conducteur et ses passagers.":
+      (
+        'CarGo connects drivers and passengers travelling the same route so they can share travel costs. CarGo is not a transport company: each trip is an agreement between the driver and their passengers.',
+        'يربط CarGo بين السائقين والركاب الذين يسلكون نفس الطريق لتقاسم مصاريف التنقل. CarGo ليس شركة نقل: كل رحلة هي اتفاق بين السائق وركابه.',
+      ),
+  'Votre compte': ('Your account', 'حسابك'),
+  'Vous devez avoir au moins 18 ans et donner des informations exactes (nom, numéro de téléphone). Votre compte est personnel : ne partagez pas votre mot de passe.':
+      (
+        'You must be at least 18 years old and give accurate information (name, phone number). Your account is personal: do not share your password.',
+        'يجب أن يكون عمرك 18 سنة على الأقل وأن تقدّم معلومات صحيحة (الاسم، رقم الهاتف). حسابك شخصي: لا تشارك كلمة المرور مع أي أحد.',
+      ),
+  "Vérification d'identité": ('Identity verification', 'التحقق من الهوية'),
+  "Pour la sécurité de tous, CarGo peut vous demander votre carte d'identité (CIN), et votre permis de conduire si vous publiez des trajets. Ces documents servent uniquement à vérifier votre identité.":
+      (
+        'For everyone\'s safety, CarGo may ask for your national ID card (CIN), and your driving licence if you offer rides. These documents are only used to verify your identity.',
+        'من أجل سلامة الجميع، قد يطلب منك CarGo بطاقة تعريفك الوطنية، ورخصة السياقة إذا كنت تنشر رحلات. تُستعمل هذه الوثائق فقط للتحقق من هويتك.',
+      ),
+  'Règles pour les conducteurs': ('Rules for drivers', 'قواعد للسائقين'),
+  "Ayez un permis valide et une voiture assurée, en bon état. Respectez le code de la route et l'heure de départ annoncée. Le prix sert à partager les frais du trajet, pas à faire du bénéfice.":
+      (
+        'Hold a valid licence and drive an insured car in good condition. Follow the highway code and the announced departure time. The price is for sharing trip costs, not for making a profit.',
+        'يجب أن تكون لديك رخصة سياقة سارية وسيارة مؤمَّنة وفي حالة جيدة. احترم قانون الطرقات وموعد الانطلاق المعلن. السعر هو لتقاسم مصاريف الرحلة وليس لتحقيق الربح.',
+      ),
+  'Règles pour les passagers': ('Rules for passengers', 'قواعد للركاب'),
+  "Soyez à l'heure au point de départ et respectez le conducteur, les autres passagers et la voiture. Si vous ne pouvez plus venir, annulez votre demande le plus tôt possible.":
+      (
+        'Be on time at the meeting point and respect the driver, the other passengers and the car. If you can no longer come, cancel your request as early as possible.',
+        'كن في الموعد في نقطة الانطلاق، واحترم السائق والركاب الآخرين والسيارة. إذا لم تعد قادرًا على الحضور، ألغِ طلبك في أقرب وقت ممكن.',
+      ),
+  'Le prix est fixé par le conducteur quand il publie le trajet. Vous payez en espèces ou par carte, selon le choix fait dans votre demande.':
+      (
+        'The price is set by the driver when publishing the ride. You pay in cash or by card, as chosen in your request.',
+        'يحدّد السائق السعر عند نشر الرحلة. تدفع نقدًا أو بالبطاقة حسب ما اخترته في طلبك.',
+      ),
+  'Avis et respect': ('Reviews and respect', 'التقييمات والاحترام'),
+  'Les avis doivent être honnêtes et polis. Les insultes, les fausses informations et tout comportement dangereux peuvent entraîner la suspension du compte.':
+      (
+        'Reviews must be honest and polite. Insults, false information and any dangerous behaviour may lead to the account being suspended.',
+        'يجب أن تكون التقييمات صادقة ومهذّبة. قد يؤدي السبّ أو المعلومات الكاذبة أو أي سلوك خطير إلى تعليق الحساب.',
+      ),
+  'Vos données personnelles': ('Your personal data', 'بياناتك الشخصية'),
+  'CarGo utilise vos informations (nom, numéro, trajets, avis) seulement pour faire fonctionner le service. Elles ne sont jamais vendues, et vous pouvez demander leur suppression.':
+      (
+        'CarGo uses your information (name, number, rides, reviews) only to run the service. It is never sold, and you can ask for it to be deleted.',
+        'يستعمل CarGo معلوماتك (الاسم، الرقم، الرحلات، التقييمات) فقط لتشغيل الخدمة. لا تُباع أبدًا، ويمكنك طلب حذفها.',
+      ),
+  'Responsabilité': ('Liability', 'المسؤولية'),
+  "CarGo est un projet étudiant. Chaque utilisateur est responsable de son comportement pendant le trajet. CarGo ne peut pas être tenu responsable d'un retard, d'une annulation ou d'un incident sur la route.":
+      (
+        'CarGo is a student project. Each user is responsible for their own behaviour during the trip. CarGo cannot be held liable for delays, cancellations or incidents on the road.',
+        'CarGo مشروع طلابي. كل مستخدم مسؤول عن سلوكه أثناء الرحلة. لا يتحمّل CarGo مسؤولية أي تأخير أو إلغاء أو حادث على الطريق.',
+      ),
+  'Modifications': ('Changes', 'التعديلات'),
+  'Ces conditions peuvent changer. En continuant à utiliser CarGo, vous acceptez la dernière version.':
+      (
+        'These terms may change. By continuing to use CarGo, you accept the latest version.',
+        'قد تتغيّر هذه الشروط. باستمرارك في استعمال CarGo، فإنك توافق على آخر نسخة منها.',
+      ),
+  'En utilisant CarGo, vous acceptez ces conditions.': (
+    'By using CarGo, you accept these terms.',
+    'باستعمالك CarGo، فإنك توافق على هذه الشروط.',
+  ),
 };

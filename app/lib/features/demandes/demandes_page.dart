@@ -10,6 +10,7 @@ import 'demande_recue.dart';
 import 'donnees_fictives.dart';
 import 'format.dart';
 import '../../core/widgets/verre_liquide.dart';
+import '../menu/menu_lateral.dart';
 
 class DemandesPage extends StatefulWidget {
   const DemandesPage({super.key, this.demandes});
@@ -65,7 +66,14 @@ class _DemandesPageState extends State<DemandesPage> {
             32 + MediaQuery.paddingOf(context).bottom, // place de la barre
           ),
           children: [
-            Text(tr('Demandes'), style: CargoTheme.display(30)),
+            Row(
+              children: [
+                const BoutonMenu(),
+                Expanded(
+                  child: Text(tr('Demandes'), style: CargoTheme.display(30)),
+                ),
+              ],
+            ),
             const SizedBox(height: 20),
             if (_demandes.isEmpty)
               const _AucuneDemande()

@@ -28,6 +28,7 @@ import 'recherche_lieu.dart';
 import 'serveur_trajets.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../core/widgets/verre_liquide.dart';
+import '../menu/menu_lateral.dart';
 
 export 'mode_app.dart' show ModeAccueil, modeApp;
 
@@ -556,6 +557,12 @@ class _AccueilPageState extends State<AccueilPage> {
                 ),
               ),
             ),
+          ),
+          // Menu ☰ (Dev C, features/menu) en haut à gauche, posé sur la carte.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            left: 12,
+            child: const BoutonMenu(),
           ),
           // Crédit obligatoire de la carte : en haut à droite, jamais caché par la fiche ou la barre.
           Positioned(
