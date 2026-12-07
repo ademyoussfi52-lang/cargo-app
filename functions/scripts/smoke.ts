@@ -2,6 +2,8 @@
 //   terminal 1 : npm run mongo-local
 //   terminal 2 : npm run emulateurs
 //   terminal 3 : npm run smoke
+import { createTransport } from "nodemailer";
+import { messageMotDePasse } from "../src/mot-de-passe";
 const PROJET = "demo-cargo";
 const AUTH = "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1";
 const FN = `http://127.0.0.1:5001/${PROJET}/europe-west1`;
@@ -69,6 +71,7 @@ async function main() {
   console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
 
   await motDePasseOublie();
+  await emailAvecLogo();
   console.log("\nTOUT FONCTIONNE ✅");
 }
 
@@ -136,3 +139,14 @@ async function motDePasseOublie() {
   console.log("✓ nouveau mot de passe choisi via le lien, l'ancien ne marche plus");
 }
 main().catch((e) => { console.error("ÉCHEC ❌", e.message ?? e); process.exit(1); });
+
+/** L'e-mail « mot de passe oublié » contient le logo CarGo en image jointe (construit, pas envoyé). */
+async function emailAvecLogo() {
+  const message = messageMotDePasse("test@exemple.tn", "http://lien.test/page?oobCode=abc");
+  const { message: brut } = await createTransport({ streamTransport: true, buffer: true }).sendMail({ from: "CarGo <test@exemple.tn>", ...message });
+  const texte = brut.toString();
+  if (!message.html.includes('src="cid:logo-cargo"')) throw new Error("l'e-mail n'affiche pas le logo");
+  if (!/Content-ID: <logo-cargo>/i.test(texte) || !texte.includes("Content-Type: image/png")) throw new Error("le logo n'est pas joint à l'e-mail");
+  if (!message.text.includes("http://lien.test/page?oobCode=abc")) throw new Error("le lien manque dans l'e-mail");
+  console.log("✓ e-mail « mot de passe oublié » avec le logo CarGo joint");
+}

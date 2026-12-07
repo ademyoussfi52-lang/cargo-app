@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Symbole CarGo « C en virage » : la route en C, sa ligne pointillée, le point bleu d'arrivée dans le bout du C. -->
+  <mask id="route" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M70.9 27.11A31 31 0 0 0 66.11 23.51M59.77 20.58A31 31 0 0 0 53.93 19.25M46.94 19.15A31 31 0 0 0 41.07 20.31M34.65 23.07A31 31 0 0 0 29.75 26.52M25.01 31.65A31 31 0 0 0 21.95 36.8M19.71 43.42A31 31 0 0 0 19.01 49.37M19.65 56.32A31 31 0 0 0 21.43 62.04M24.85 68.13A31 31 0 0 0 28.81 72.63M34.42 76.8A31 31 0 0 0 39.86 79.3M46.68 80.82A31 31 0 0 0 52.67 80.88M59.52 79.5A31 31 0 0 0 65.01 77.12M70.7 73.07A31 31 0 0 0 70.9 72.89" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/></mask>
+  <path d="M71 27A31 31 0 1 0 71 73" fill="none" stroke="#2FE07A" stroke-width="18" stroke-linecap="round" mask="url(#route)"/>
+  <circle cx="71" cy="73" r="5.5" fill="#4C8DFF"/>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de l'icône CarGo (noir de l'app). -->
+    <color name="ic_launcher_background">#070707</color>
+    <!-- Vert CarGo (couleur des notifications). -->
+    <color name="cargo_vert">#2FE07A</color>
+</resources>
