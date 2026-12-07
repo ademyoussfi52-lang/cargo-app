@@ -6,6 +6,6 @@ export {
   creerProfil, monProfil, profilPublic, soumettreDocuments, inscription, connexionTelephone,
 } from "./users"; // Dev A
 export { demanderNouveauMotDePasse, pageNouveauMotDePasse } from "./mot-de-passe"; // Dev A
-export { publierTrajet, listerOffres, rechercherTrajets } from "./trajets"; // Dev B
+export { publierTrajet, listerOffres, rechercherTrajets, trajetParId } from "./trajets"; // Dev B
 export { creerDemande, demandesRecues, accepterDemande, refuserDemande } from "./demandes"; // Dev C
 export { creerAvis } from "./avis"; // Dev C

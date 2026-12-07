@@ -64,7 +64,7 @@ export function publicationValide(data: any, maintenant = Date.now()) {
 }
 
 /** Ajoute nom / note du conducteur pour l'affichage des cartes d'offre. */
-async function avecConducteur(trajets: any[]) {
+export async function avecConducteur(trajets: any[]) {
   const d = await db();
   const ids = [...new Set(trajets.map((t) => t.conducteurId))];
   const users = await d.collection(COL.utilisateurs).find({ _id: { $in: ids as never[] } }).toArray();
@@ -137,6 +137,14 @@ function memesZones(depart: Lieu, arrivee: Lieu): object[] {
   // Même gouvernorat : le gouvernorat ne trie plus rien, on compare les délégations.
   return [{ departDelegation: delegationDe(depart), arriveeDelegation: delegationDe(arrivee) }];
 }
+
+/** Un trajet par son id, avec son conducteur (écran « Notez votre trajet »). */
+export const trajetParId = onCall(opts, async (req) => {
+  uid(req);
+  const t = await (await db()).collection(COL.trajets).findOne({ _id: _id(req.data?.id) });
+  if (!t) throw new HttpsError("not-found", "Trajet introuvable.");
+  return (await avecConducteur([t]))[0];
+});
 
 export const _id = (s: string) => {
   try { return new ObjectId(s); } catch { throw new HttpsError("invalid-argument", "Identifiant invalide."); }

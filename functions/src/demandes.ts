@@ -2,7 +2,7 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { COL, db, opts, uid } from "./db";
 import { notifier } from "./notifications";
-import { _id } from "./trajets";
+import { _id, avecConducteur } from "./trajets";
 
 export const creerDemande = onCall(opts, async (req) => {
   const passagerId = uid(req);
@@ -19,14 +19,22 @@ export const creerDemande = onCall(opts, async (req) => {
   return { id: String(r.insertedId) };
 });
 
-/** Demandes reçues par le conducteur connecté (écran « Demandes »). */
+/** Demandes reçues par le conducteur connecté (écran « Demandes »), chacune avec son trajet. */
 export const demandesRecues = onCall(opts, async (req) => {
   const id = uid(req);
   const d = await db();
-  const list = await d.collection(COL.demandes).find({ conducteurId: id }).sort({ date: -1 }).toArray();
+  const list = await d.collection(COL.demandes).find({ conducteurId: id }).sort({ date: -1 }).limit(100).toArray();
   const users = await d.collection(COL.utilisateurs).find({ _id: { $in: list.map((x) => x.passagerId) as never[] } }).toArray();
   const nom = new Map(users.map((u: any) => [u._id, `${u.prenom} ${u.nom}`]));
-  return list.map(({ _id: i, ...x }) => ({ ...x, id: String(i), date: x.date.toISOString(), passagerNom: nom.get(x.passagerId) ?? "" }));
+  const ids = [...new Set(list.map((x) => x.trajetId))];
+  const trajets = await d.collection(COL.trajets).find({ _id: { $in: ids.map(_id) } }).toArray();
+  const trajetDe = new Map((await avecConducteur(trajets)).map((t) => [t.id, t]));
+  return list
+    .filter((x) => trajetDe.has(x.trajetId)) // trajet supprimé : demande ignorée
+    .map(({ _id: i, ...x }) => ({
+      ...x, id: String(i), date: x.date.toISOString(), passagerNom: nom.get(x.passagerId) ?? "",
+      trajet: trajetDe.get(x.trajetId),
+    }));
 });
 
 async function repondre(req: any, accepter: boolean) {
