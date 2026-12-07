@@ -8,7 +8,7 @@
 //   avec leurs trajets, demandes, avis, documents et notifications.
 // Les vrais comptes et leurs trajets ne sont jamais touchés.
 import { MongoClient } from "mongodb";
-import { gouvernoratDe } from "../src/gouvernorats";
+import { delegationDe, gouvernoratDe } from "../src/gouvernorats";
 
 type Lieu = { adresse: string; latitude: number; longitude: number };
 const lieux = {
@@ -30,6 +30,11 @@ const lieux = {
   sahline: { adresse: "Sahline, Monastir", latitude: 35.7517, longitude: 10.7116 },
   aeroportMonastir: { adresse: "Aéroport Monastir Habib-Bourguiba", latitude: 35.7581, longitude: 10.7547 },
   kairouan: { adresse: "Kairouan", latitude: 35.6781, longitude: 10.0963 },
+  sakietEzzit: { adresse: "Sakiet Ezzit, Sfax", latitude: 34.8000, longitude: 10.7600 },
+  sakietEzzitNord: { adresse: "Route de Tunis km 9, Sakiet Ezzit", latitude: 34.8150, longitude: 10.7450 },
+  menzelChaker: { adresse: "Menzel Chaker, Sfax", latitude: 34.9600, longitude: 10.3700 },
+  sakietEddaier: { adresse: "Sakiet Eddaier, Sfax", latitude: 34.7900, longitude: 10.8000 },
+  agareb: { adresse: "Agareb, Sfax", latitude: 34.7400, longitude: 10.5300 },
 } satisfies Record<string, Lieu>;
 const geo = (l: Lieu) => ({ type: "Point", coordinates: [l.longitude, l.latitude] });
 
@@ -82,6 +87,12 @@ const aVenir: [IdConducteur, Lieu, Lieu, number, number, number, number, number]
   ["demo-amira", lieux.ariana, lieux.monastir, 2, 8, 30, 3, 18],
   ["demo-rania", lieux.ghazala, lieux.aeroportMonastir, 3, 6, 0, 2, 17],
   ["demo-salma", lieux.ariana, lieux.sahline, 4, 15, 0, 3, 16],
+  // À l'intérieur de Sfax : « Sakiet Ezzit → Menzel Chaker » trouve les deux premiers
+  // (mêmes délégations), pas les deux autres (autres délégations du même gouvernorat).
+  ["demo-karim", lieux.sakietEzzit, lieux.menzelChaker, 1, 7, 0, 3, 4],
+  ["demo-salma", lieux.sakietEzzitNord, lieux.menzelChaker, 3, 16, 30, 2, 4.5],
+  ["demo-karim", lieux.sfax, lieux.agareb, 2, 8, 0, 3, 3],
+  ["demo-mehdi", lieux.sakietEddaier, lieux.sfax, 1, 7, 30, 2, 2],
 ];
 
 // Trajets déjà faits, avec leur avis : [conducteur, départ, arrivée, il y a N jours, passager, note, commentaire].
@@ -160,6 +171,7 @@ async function main() {
   const trajet = (conducteurId: string, depart: Lieu, arrivee: Lieu, dateHeure: Date, places: number, prix: number, statut: string) => ({
     conducteurId, depart, arrivee, departGeo: geo(depart), arriveeGeo: geo(arrivee),
     departGouvernorat: gouvernoratDe(depart), arriveeGouvernorat: gouvernoratDe(arrivee),
+    departDelegation: delegationDe(depart), arriveeDelegation: delegationDe(arrivee),
     dateHeure, placesLibres: places, prixParPlace: prix, statut, creeLe: new Date(), demo: true,
   });
   await trajets.insertMany(aVenir.map(([c, d, a, jour, h, m, places, prix]) =>

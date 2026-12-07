@@ -2,7 +2,7 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { ObjectId } from "mongodb";
 import { COL, db, opts, uid } from "./db";
-import { gouvernoratDe } from "./gouvernorats";
+import { delegationDe, gouvernoratDe } from "./gouvernorats";
 
 type Lieu = { adresse: string; latitude: number; longitude: number };
 const point = (l: Lieu) => ({ type: "Point", coordinates: [l.longitude, l.latitude] });
@@ -85,8 +85,10 @@ export const publierTrajet = onCall(opts, async (req) => {
   if (!u?.estVerifie) throw new HttpsError("failed-precondition", "VERIFICATION_REQUISE");
   const r = await d.collection(COL.trajets).insertOne({
     conducteurId: id, depart, arrivee, departGeo: point(depart), arriveeGeo: point(arrivee),
-    // Gouvernorats (Ariana, Monastir…) : la recherche les compare, pas seulement les points exacts.
+    // Gouvernorats (Ariana, Monastir…) et délégations (Sakiet Ezzit…) : la recherche les compare,
+    // pas seulement les points exacts.
     departGouvernorat: gouvernoratDe(depart), arriveeGouvernorat: gouvernoratDe(arrivee),
+    departDelegation: delegationDe(depart), arriveeDelegation: delegationDe(arrivee),
     dateHeure, placesLibres: places, prixParPlace: prix, statut: "PUBLIE", creeLe: new Date(),
   });
   return { id: String(r.insertedId) };
@@ -102,9 +104,12 @@ export const listerOffres = onCall(opts, async (req) => {
 
 /**
  * Page Offres, onglet « Pour mon trajet », triés par note. Un trajet convient si :
- * - il va du même gouvernorat au même gouvernorat (SUP'COM → Monastir trouve Ghazala → Sahline) ;
- * - ou son départ ET son arrivée sont à moins de 3 km de ceux demandés (utile près d'une frontière
- *   entre gouvernorats, ex. Ariana / Tunis).
+ * - entre deux gouvernorats : il va du même gouvernorat au même gouvernorat
+ *   (SUP'COM → Monastir trouve Ghazala → Sahline) ;
+ * - dans un seul gouvernorat : il va de la même délégation à la même délégation
+ *   (Sakiet Ezzit → Menzel Chaker ne montre pas tous les trajets à l'intérieur de Sfax) ;
+ * - ou son départ ET son arrivée sont à moins de 3 km de ceux demandés (utile près d'une frontière,
+ *   ex. Ariana / Tunis).
  */
 export const rechercherTrajets = onCall(opts, async (req) => {
   uid(req);
@@ -115,18 +120,23 @@ export const rechercherTrajets = onCall(opts, async (req) => {
     departGeo: { $geoWithin: { $centerSphere: [[depart.longitude, depart.latitude], r] } },
     arriveeGeo: { $geoWithin: { $centerSphere: [[arrivee.longitude, arrivee.latitude], r] } },
   };
-  const gDepart = gouvernoratDe(depart);
-  const gArrivee = gouvernoratDe(arrivee);
-  const memesGouvernorats = gDepart && gArrivee
-    ? [{ departGouvernorat: gDepart, arriveeGouvernorat: gArrivee }]
-    : []; // hors de Tunisie : seulement les points proches
   const t = await (await db()).collection(COL.trajets).find({
     statut: "PUBLIE", dateHeure: { $gte: new Date() }, placesLibres: { $gt: 0 },
-    $or: [proches, ...memesGouvernorats],
+    $or: [proches, ...memesZones(depart, arrivee)],
   }).limit(200).toArray();
   const res = await avecConducteur(t);
   return res.sort((a, b) => b.conducteurNote - a.conducteurNote);
 });
+
+/** Filtre « même zone de départ et d'arrivée » ; vide hors de Tunisie (seuls les points proches comptent). */
+function memesZones(depart: Lieu, arrivee: Lieu): object[] {
+  const gDepart = gouvernoratDe(depart);
+  const gArrivee = gouvernoratDe(arrivee);
+  if (!gDepart || !gArrivee) return [];
+  if (gDepart !== gArrivee) return [{ departGouvernorat: gDepart, arriveeGouvernorat: gArrivee }];
+  // Même gouvernorat : le gouvernorat ne trie plus rien, on compare les délégations.
+  return [{ departDelegation: delegationDe(depart), arriveeDelegation: delegationDe(arrivee) }];
+}
 
 export const _id = (s: string) => {
   try { return new ObjectId(s); } catch { throw new HttpsError("invalid-argument", "Identifiant invalide."); }
