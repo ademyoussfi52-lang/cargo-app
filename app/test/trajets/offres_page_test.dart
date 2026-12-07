@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cargo/core/widgets/symbole_cargo.dart';
+import 'package:cargo/features/auth/widgets/logo_cargo.dart';
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/core/widgets/cargo_widgets.dart';
 import 'package:cargo/features/trajets/offres_page.dart';
@@ -367,8 +367,8 @@ void main() {
     );
 
     expect(find.text('Aucune offre pour votre trajet'), findsOneWidget);
-    // Le symbole CarGo, en grand et discret, remplace l'icône de voiture.
-    expect(find.byType(SymboleCargo), findsOneWidget);
+    // Le nom « CarGo » de la page de connexion, à la place de l'icône de voiture.
+    expect(find.byType(LogoCargo), findsOneWidget);
     expect(find.byIcon(Icons.directions_car_outlined), findsNothing);
 
     await tester.tap(find.text('Modifier la recherche'));
