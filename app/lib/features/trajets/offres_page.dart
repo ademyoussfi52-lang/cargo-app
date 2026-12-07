@@ -2,11 +2,12 @@
 // Écran : Offres de trajet — sélecteur « Toutes » / « Pour mon trajet ».
 // Toucher une offre → aperçu du trajet et du conducteur (apercu_offre.dart),
 // puis « Demander une place » → fenêtre « Mode de paiement » de Dev C.
-// Étape 1 : offres et recherche fictives.
-// Étape 3 : Backend.instance.listerOffres() / rechercherTrajets(depart, arrivee).
+// Données du serveur (serveur_trajets.dart) :
+// - « Toutes » : listerOffres ;
+// - « Pour mon trajet » : rechercherTrajets avec le départ / l'arrivée choisis dans l'Accueil.
+// Rechargées après une publication, une nouvelle recherche, ou en tirant la liste vers le bas.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
@@ -16,171 +17,108 @@ import '../../core/widgets/symbole_cargo.dart';
 import '../../models/models.dart';
 import 'apercu_offre.dart';
 import 'itineraire.dart';
+import 'serveur_trajets.dart';
 import '../../core/widgets/verre_liquide.dart';
 
-/// Trajet recherché en attendant que l'Accueil le transmette (étape 3).
-const rechercheDemo = (
-  depart: Lieu(adresse: 'Ariana Centre', latitude: 36.8625, longitude: 10.1956),
-  arrivee: Lieu(
-    adresse: "SUP'COM, Ariana",
-    latitude: 36.8920,
-    longitude: 10.1875,
-  ),
-);
-
-/// Distance maximale (m) entre les points du trajet recherché et ceux d'une offre.
-const rayonCompatibleMetres = 3000;
-
-/// Offres fictives (étape 1), à partir de l'heure actuelle.
-final List<Trajet> offresDemo = _creerOffresDemo();
-
-List<Trajet> _creerOffresDemo() {
-  final n = DateTime.now();
-  final base = DateTime(
-    n.year,
-    n.month,
-    n.day,
-    n.hour,
-  ).add(const Duration(hours: 1));
-  Trajet t(
-    String id,
-    String nom,
-    double note,
-    int nbAvis,
-    Lieu depart,
-    Lieu arrivee,
-    int minutes,
-    int places,
-    double prix,
-  ) => Trajet(
-    id: id,
-    conducteurId: 'conducteur-$id',
-    conducteurNom: nom,
-    conducteurNote: note,
-    conducteurNbAvis: nbAvis,
-    depart: depart,
-    arrivee: arrivee,
-    dateHeure: base.add(Duration(minutes: minutes)),
-    placesLibres: places,
-    prixParPlace: prix,
-    statut: StatutTrajet.publie,
-  );
-
-  const supcom = Lieu(
-    adresse: "SUP'COM, Ariana",
-    latitude: 36.8920,
-    longitude: 10.1875,
-  );
-  const arianaCentre = Lieu(
-    adresse: 'Ariana Centre',
-    latitude: 36.8625,
-    longitude: 10.1956,
-  );
-  return [
-    t('demo-1', 'Sami Trabelsi', 4.8, 32, arianaCentre, supcom, 0, 3, 3),
-    t(
-      'demo-2',
-      'Ines Ben Salah',
-      4.6,
-      18,
-      const Lieu(
-        adresse: 'Ariana Soghra',
-        latitude: 36.8770,
-        longitude: 10.1890,
-      ),
-      supcom,
-      30,
-      2,
-      2,
-    ),
-    t(
-      'demo-3',
-      'Youssef Haddad',
-      4.9,
-      51,
-      const Lieu(
-        adresse: 'Tunis, Place Barcelone',
-        latitude: 36.7955,
-        longitude: 10.1806,
-      ),
-      const Lieu(adresse: 'La Marsa', latitude: 36.8782, longitude: 10.3247),
-      45,
-      4,
-      5,
-    ),
-    t(
-      'demo-4',
-      'Amira Gharbi',
-      4.3,
-      7,
-      const Lieu(
-        adresse: 'Les Berges du Lac 2',
-        latitude: 36.8441,
-        longitude: 10.2752,
-      ),
-      supcom,
-      90,
-      1,
-      6,
-    ),
-    t(
-      'demo-5',
-      'Karim Jaziri',
-      4.7,
-      24,
-      arianaCentre,
-      const Lieu(adresse: 'El Manar', latitude: 36.8380, longitude: 10.1520),
-      120,
-      3,
-      4,
-    ),
-  ];
-}
-
-/// Une offre convient si son départ et son arrivée sont proches de ceux recherchés.
-bool offreCompatible(
-  Trajet offre, {
-  required Lieu depart,
-  required Lieu arrivee,
-}) {
-  const distance = Distance();
-  LatLng p(Lieu l) => LatLng(l.latitude, l.longitude);
-  return distance(p(offre.depart), p(depart)) <= rayonCompatibleMetres &&
-      distance(p(offre.arrivee), p(arrivee)) <= rayonCompatibleMetres;
-}
-
-class OffresPage extends StatelessWidget {
+class OffresPage extends StatefulWidget {
   const OffresPage({
     super.key,
     this.pourMonTrajet = false,
-    this.offres,
+    this.chargerOffres = offresServeur,
+    this.rechercherOffres = rechercheServeur,
     this.afficherCarte = true,
     this.chargerItineraire = itineraireOsrm,
   });
   final bool pourMonTrajet;
 
-  /// Offres à afficher (par défaut : [offresDemo]). Sert aussi aux tests.
-  final List<Trajet>? offres;
+  /// Onglet « Toutes ». Injectable pour les tests.
+  final ChargeurOffres chargerOffres;
+
+  /// Onglet « Pour mon trajet ». Injectable pour les tests.
+  final RechercheurOffres rechercherOffres;
 
   /// Mini-carte et itinéraire de l'aperçu (désactivables dans les tests).
   final bool afficherCarte;
   final ChargeurItineraire chargerItineraire;
 
   @override
+  State<OffresPage> createState() => _OffresPageState();
+}
+
+class _OffresPageState extends State<OffresPage> {
+  List<Trajet> _offres = const [];
+  bool _chargement = true;
+  String? _erreur;
+
+  /// Numéro du dernier chargement : une réponse plus ancienne est ignorée.
+  int _demande = 0;
+
+  RechercheTrajet? get _recherche => rechercheCourante.value;
+
+  @override
+  void initState() {
+    super.initState();
+    rechercheCourante.addListener(_rechercheChange);
+    offresModifiees.addListener(_charger);
+    _charger();
+  }
+
+  @override
+  void didUpdateWidget(OffresPage ancien) {
+    super.didUpdateWidget(ancien);
+    if (ancien.pourMonTrajet != widget.pourMonTrajet) _charger();
+  }
+
+  @override
+  void dispose() {
+    rechercheCourante.removeListener(_rechercheChange);
+    offresModifiees.removeListener(_charger);
+    super.dispose();
+  }
+
+  void _rechercheChange() {
+    if (widget.pourMonTrajet) _charger();
+  }
+
+  Future<void> _charger() async {
+    final demande = ++_demande;
+    final recherche = _recherche;
+    if (widget.pourMonTrajet && recherche == null) {
+      // Rien cherché depuis l'Accueil : on invite à choisir un trajet.
+      setState(() {
+        _offres = const [];
+        _erreur = null;
+        _chargement = false;
+      });
+      return;
+    }
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+    try {
+      final offres = widget.pourMonTrajet
+          ? await widget.rechercherOffres(recherche!.depart, recherche.arrivee)
+          : await widget.chargerOffres();
+      if (!mounted || demande != _demande) return;
+      setState(() {
+        _offres = offres;
+        _chargement = false;
+      });
+    } catch (e) {
+      if (!mounted || demande != _demande) return;
+      setState(() {
+        _erreur = messageErreurTrajets(e);
+        _chargement = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final toutes = [...(offres ?? offresDemo)]
-      ..sort((a, b) => a.dateHeure.compareTo(b.dateHeure));
-    final liste = pourMonTrajet
-        ? toutes
-              .where(
-                (o) => offreCompatible(
-                  o,
-                  depart: rechercheDemo.depart,
-                  arrivee: rechercheDemo.arrivee,
-                ),
-              )
-              .toList()
-        : toutes;
+    final recherche = _recherche;
+    final sansRecherche = widget.pourMonTrajet && recherche == null;
+    final pret = !_chargement && _erreur == null && !sansRecherche;
 
     return Scaffold(
       body: SafeArea(
@@ -200,70 +138,99 @@ class OffresPage extends StatelessWidget {
                     label: Text(tr('Pour mon trajet')),
                   ),
                 ],
-                selected: {pourMonTrajet},
+                selected: {widget.pourMonTrajet},
                 showSelectedIcon: false,
                 onSelectionChanged: (s) => context.go(
                   s.first ? '${Routes.offres}?filtre=monTrajet' : Routes.offres,
                 ),
               ),
-              if (pourMonTrajet) ...[
+              if (recherche != null && widget.pourMonTrajet) ...[
                 const SizedBox(height: 12),
-                const _RechercheResume(),
+                _RechercheResume(recherche: recherche),
               ],
               const SizedBox(height: 12),
-              Text(
-                liste.length > 1
-                    ? tr('{n} offres', {'n': liste.length})
-                    : tr('{n} offre', {'n': liste.length}),
-                key: const Key('nb-offres'),
-                style: const TextStyle(color: CargoColors.muted),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: liste.isEmpty
-                    ? _AucuneOffre(pourMonTrajet: pourMonTrajet)
-                    : ListView.separated(
-                        padding: EdgeInsets.only(
-                          bottom: 24 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        itemCount: liste.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (_, i) => Builder(
-                          builder: (carte) => OfferCard(
-                            trajet: liste[i],
-                            onTap: () {
-                              // L'aperçu jaillit du centre de l'offre touchée.
-                              final box =
-                                  carte.findRenderObject() as RenderBox?;
-                              showApercuOffre(
-                                context,
-                                liste[i],
-                                origine: box?.localToGlobal(
-                                  box.size.center(Offset.zero),
-                                ),
-                                afficherCarte: afficherCarte,
-                                chargerItineraire: chargerItineraire,
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-              ),
+              if (pret) ...[
+                Text(
+                  _offres.length > 1
+                      ? tr('{n} offres', {'n': _offres.length})
+                      : tr('{n} offre', {'n': _offres.length}),
+                  key: const Key('nb-offres'),
+                  style: const TextStyle(color: CargoColors.muted),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Expanded(child: _contenu(sansRecherche)),
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _contenu(bool sansRecherche) {
+    if (sansRecherche) return const _AucuneRecherche();
+    if (_chargement) {
+      return const Center(
+        child: CircularProgressIndicator(
+          key: Key('chargement-offres'),
+          color: CargoColors.go,
+        ),
+      );
+    }
+    final erreur = _erreur;
+    if (erreur != null) {
+      return _ErreurOffres(message: erreur, onReessayer: _charger);
+    }
+    final margeBas = 24 + MediaQuery.paddingOf(context).bottom;
+    return RefreshIndicator(
+      color: CargoColors.go,
+      onRefresh: _charger,
+      child: _offres.isEmpty
+          // Défilable pour pouvoir tirer vers le bas même sans offre.
+          ? LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: c.maxHeight,
+                  child: _AucuneOffre(pourMonTrajet: widget.pourMonTrajet),
+                ),
+              ),
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.only(bottom: margeBas),
+              itemCount: _offres.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => Builder(
+                builder: (carte) => OfferCard(
+                  trajet: _offres[i],
+                  onTap: () {
+                    // L'aperçu jaillit du centre de l'offre touchée.
+                    final box = carte.findRenderObject() as RenderBox?;
+                    showApercuOffre(
+                      context,
+                      _offres[i],
+                      origine: box?.localToGlobal(box.size.center(Offset.zero)),
+                      afficherCarte: widget.afficherCarte,
+                      chargerItineraire: widget.chargerItineraire,
+                    );
+                  },
+                ),
+              ),
+            ),
+    );
+  }
 }
 
 /// Rappel du trajet recherché + lien pour le modifier.
 class _RechercheResume extends StatelessWidget {
-  const _RechercheResume();
+  const _RechercheResume({required this.recherche});
+  final RechercheTrajet recherche;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      key: const Key('resume-recherche'),
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       decoration: BoxDecoration(
         color: VerreCouleurs.champ,
@@ -276,7 +243,7 @@ class _RechercheResume extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '${rechercheDemo.depart.adresse} → ${rechercheDemo.arrivee.adresse}',
+              '${recherche.depart.adresse} → ${recherche.arrivee.adresse}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -325,6 +292,81 @@ class _AucuneOffre extends StatelessWidget {
               onPressed: () => context.go(Routes.accueil),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// « Pour mon trajet » sans trajet choisi : on renvoie vers l'Accueil.
+class _AucuneRecherche extends StatelessWidget {
+  const _AucuneRecherche();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.route, color: CargoColors.muted, size: 48),
+          const SizedBox(height: 12),
+          Text(
+            tr('Choisissez votre trajet'),
+            style: CargoTheme.display(16),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr(
+              "Indiquez votre départ et votre arrivée dans l'Accueil pour voir les offres qui vous conviennent.",
+            ),
+            style: TextStyle(color: CargoColors.muted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          CargoButton(
+            label: tr('Choisir mon trajet'),
+            outlined: true,
+            onPressed: () => context.go(Routes.accueil),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le serveur n'a pas répondu : message et bouton « Réessayer ».
+class _ErreurOffres extends StatelessWidget {
+  const _ErreurOffres({required this.message, required this.onReessayer});
+  final String message;
+  final VoidCallback onReessayer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off, color: CargoColors.muted, size: 48),
+          const SizedBox(height: 12),
+          Text(
+            tr('Offres indisponibles'),
+            style: CargoTheme.display(16),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            key: const Key('erreur-offres'),
+            style: TextStyle(color: CargoColors.muted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          CargoButton(
+            label: tr('Réessayer'),
+            outlined: true,
+            onPressed: onReessayer,
+          ),
         ],
       ),
     );
