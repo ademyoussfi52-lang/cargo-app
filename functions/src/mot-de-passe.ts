@@ -6,6 +6,7 @@
 //    - Sinon : Firebase envoie son propre e-mail (production ; l'émulateur n'envoie rien).
 // 2. pageNouveauMotDePasse : page ouverte par le lien de l'e-mail CarGo, pour choisir le nouveau mot de passe.
 import { lookup } from "node:dns/promises";
+import { join } from "node:path";
 import { getAuth, UserRecord } from "firebase-admin/auth";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { createTransport } from "nodemailer";
@@ -40,21 +41,31 @@ async function envoyerParGmail(email: string, lien: string): Promise<void> {
     greetingTimeout: 10_000,
     auth: { user: process.env.SMTP_UTILISATEUR, pass: process.env.SMTP_MOT_DE_PASSE },
   });
-  await transport.sendMail({
-    from: `CarGo <${process.env.SMTP_UTILISATEUR}>`,
+  await transport.sendMail({ from: `CarGo <${process.env.SMTP_UTILISATEUR}>`, ...messageMotDePasse(email, lien) });
+}
+
+/** Logo CarGo (« C en virage »), joint à l'e-mail et affiché par son identifiant cid:logo-cargo. */
+const LOGO = join(__dirname, "..", "assets", "logo-cargo.png");
+
+/** Contenu de l'e-mail « mot de passe oublié » (sans l'expéditeur), avec le logo CarGo en en-tête. */
+export function messageMotDePasse(email: string, lien: string) {
+  return {
     to: email,
     subject: "CarGo — choisissez un nouveau mot de passe",
     text: `Bonjour,\n\nPour choisir un nouveau mot de passe CarGo, ouvrez ce lien :\n${lien}\n\n` +
       "Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.\n\nL'équipe CarGo",
     html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#14171a">
-      <h1 style="font-size:28px;margin:0 0 16px">Car<span style="color:#1fb862">Go</span></h1>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr>
+        <td style="padding-right:12px"><img src="cid:logo-cargo" width="48" height="48" alt="CarGo" style="display:block;border-radius:12px"></td>
+        <td style="font-size:28px;font-weight:bold">Car<span style="color:#1fb862">Go</span></td></tr></table>
       <p style="font-size:16px;line-height:1.5">Bonjour,</p>
       <p style="font-size:16px;line-height:1.5">Vous avez demandé à changer votre mot de passe CarGo.</p>
       <p style="margin:28px 0"><a href="${lien}" style="background:#2fe07a;color:#062312;padding:14px 24px;border-radius:14px;
         text-decoration:none;font-weight:bold;font-size:16px">Choisir un nouveau mot de passe</a></p>
       <p style="font-size:14px;line-height:1.5;color:#6b7580">Si vous n'avez rien demandé, ignorez cet e-mail :
         votre mot de passe ne change pas.</p></div>`,
-  });
+    attachments: [{ filename: "logo-cargo.png", path: LOGO, cid: "logo-cargo", contentType: "image/png" }],
+  };
 }
 
 /** Mot de passe oublié : envoie le lien à l'e-mail du compte (trouvé par numéro ou e-mail). */

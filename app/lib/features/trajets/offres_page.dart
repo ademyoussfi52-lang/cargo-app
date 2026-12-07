@@ -13,6 +13,7 @@ import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
+import '../../core/widgets/symbole_cargo.dart';
 import '../../models/models.dart';
 import 'apercu_offre.dart';
 import 'itineraire.dart';
@@ -267,12 +268,9 @@ class _AucuneOffre extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.directions_car_outlined,
-            color: CargoColors.muted,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
+          // Symbole CarGo en grand et discret (logo « C en virage »).
+          const SymboleCargo(taille: 120, opacite: 0.25),
+          const SizedBox(height: 16),
           Text(
             pourMonTrajet
                 ? tr('Aucune offre pour votre trajet')

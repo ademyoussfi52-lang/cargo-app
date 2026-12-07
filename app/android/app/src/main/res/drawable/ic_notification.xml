@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône des notifications CarGo : le C en blanc, le point bleu devient un trou (docs/logo/symbole-cargo-blanc.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <path android:pathData="M76.97 20.46A40 40 0 1 0 76.97 79.54A9 9 0 0 0 64.83 66.25A22 22 0 1 1 64.83 33.75A9 9 0 0 0 76.97 20.46ZM65.5 73A5.5 5.5 0 1 0 76.5 73A5.5 5.5 0 1 0 65.5 73Z" android:fillColor="#FFFFFFFF" android:fillType="evenOdd"/>
+</vector>
