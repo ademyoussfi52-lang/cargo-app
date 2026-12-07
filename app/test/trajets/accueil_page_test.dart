@@ -617,23 +617,23 @@ void main() {
     );
   });
 
-  testWidgets('Départ marqué 🚩 et Arrivée marquée 🏁', (tester) async {
+  testWidgets('Départ et Arrivée marqués du repère de la carte (vert / bleu)', (
+    tester,
+  ) async {
     await monterAccueil(tester);
 
-    expect(
+    Icon repere(String champ) => tester.widget<Icon>(
       find.descendant(
-        of: find.byKey(const Key('champ-depart')),
-        matching: find.text(symboleDepart),
+        of: find.byKey(Key(champ)),
+        matching: find.byKey(const ValueKey('repos')),
       ),
-      findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('champ-arrivee')),
-        matching: find.text(symboleArrivee),
-      ),
-      findsOneWidget,
-    );
+    expect(repere('champ-depart').icon, iconeRepere);
+    expect(repere('champ-depart').color, CargoColors.go);
+    expect(repere('champ-arrivee').icon, iconeRepere);
+    expect(repere('champ-arrivee').color, CargoColors.blue);
+    expect(find.text('🚩'), findsNothing);
+    expect(find.text('🏁'), findsNothing);
   });
 
   group('Hauteur de la fiche', () {
