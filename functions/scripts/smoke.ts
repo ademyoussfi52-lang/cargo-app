@@ -97,6 +97,18 @@ async function main() {
   if (moi.id !== profil.id) throw new Error("profilPublic sans id doit renvoyer son propre profil");
   console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
 
+  // Recherche par gouvernorat : Ghazala → Sahline est trouvé depuis SUP'COM → Monastir (Ariana → Monastir),
+  // mais pas depuis Tunis centre → Monastir (gouvernorat de Tunis).
+  const ghazala = { adresse: "Cité El Ghazala", latitude: 36.895, longitude: 10.183 };
+  const sahline = { adresse: "Sahline", latitude: 35.7517, longitude: 10.7116 };
+  const monastir = { adresse: "Monastir", latitude: 35.7643, longitude: 10.8113 };
+  const { id: versMonastir } = await appel(conducteur, "publierTrajet", { ...trajet, depart: ghazala, arrivee: sahline });
+  const memeGouvernorat = await appel(passager, "rechercherTrajets", { depart: arrivee, arrivee: monastir });
+  if (!memeGouvernorat.some((t: any) => t.id === versMonastir)) throw new Error("recherche par gouvernorat : Ghazala → Sahline introuvable");
+  const autreGouvernorat = await appel(passager, "rechercherTrajets", { depart, arrivee: monastir });
+  if (autreGouvernorat.some((t: any) => t.id === versMonastir)) throw new Error("recherche par gouvernorat : trouvé depuis Tunis");
+  console.log("✓ rechercherTrajets par gouvernorat (SUP'COM → Monastir trouve Ghazala → Sahline)");
+
   await motDePasseOublie();
   await emailAvecLogo();
   console.log("\nTOUT FONCTIONNE ✅");
