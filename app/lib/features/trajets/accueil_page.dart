@@ -37,8 +37,9 @@ const flexPlaces = 11, flexPrix = 9;
 /// Taille du logo CarGo en haut de l'Accueil (petit).
 const tailleLogoAccueil = 22.0;
 
-/// Symboles des champs Départ / Arrivée (au repos).
-const symboleDepart = '🚩', symboleArrivee = '🏁';
+/// Icône des champs Départ / Arrivée (au repos) : le même repère que sur la carte,
+/// vert pour le départ, bleu pour l'arrivée.
+const iconeRepere = Icons.location_on;
 
 // Hauteurs de la fiche (fraction de l'écran) : repos, et dépliée pendant la saisie d'un lieu.
 const _ficheRepos = 0.58, _ficheSaisie = 0.92;
@@ -661,7 +662,6 @@ class _AccueilPageState extends State<AccueilPage> {
     return _ChampSaisie(
       key: Key(depart ? 'champ-depart' : 'champ-arrivee'),
       label: depart ? tr('Départ') : tr('Arrivée'),
-      symbole: depart ? symboleDepart : symboleArrivee,
       couleur: depart ? CargoColors.go : CargoColors.blue,
       controller: texte,
       focusNode: depart ? _focusDepart : _focusArrivee,
@@ -879,7 +879,6 @@ class _ChampSaisie extends StatelessWidget {
   const _ChampSaisie({
     super.key,
     required this.label,
-    required this.symbole,
     required this.couleur,
     required this.controller,
     required this.focusNode,
@@ -893,8 +892,6 @@ class _ChampSaisie extends StatelessWidget {
   });
   final String label;
 
-  /// Symbole au repos : 🚩 pour le départ, 🏁 pour l'arrivée.
-  final String symbole;
   final Color couleur;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -939,10 +936,11 @@ class _ChampSaisie extends StatelessWidget {
                           color: CargoColors.text,
                           size: 22,
                         )
-                      : Text(
-                          symbole,
+                      : Icon(
+                          iconeRepere,
                           key: const ValueKey('repos'),
-                          style: const TextStyle(fontSize: 18, height: 1),
+                          color: couleur,
+                          size: 22,
                         ),
                 ),
               ),
