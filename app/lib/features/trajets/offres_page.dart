@@ -268,8 +268,8 @@ class _AucuneOffre extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Le nom « CarGo » de la page de connexion (Car blanc, Go vert).
-          const LogoCargo(taille: 44),
+          // Le nom « CarGo » de la page de connexion, en discret (comme un filigrane).
+          const Opacity(opacity: 0.25, child: LogoCargo(taille: 44)),
           const SizedBox(height: 16),
           Text(
             pourMonTrajet
