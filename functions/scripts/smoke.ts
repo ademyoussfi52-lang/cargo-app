@@ -40,6 +40,33 @@ async function main() {
   catch (e) { if (!String(e).includes("VERIFICATION_REQUISE")) throw e; console.log("✓ 1re publication → VERIFICATION_REQUISE"); }
 
   await appel(conducteur, "soumettreDocuments", { documents: { cinRecto: "a", cinVerso: "b", permisRecto: "c", permisVerso: "d" } });
+
+  // Publications refusées : chaque règle renvoie son code (traduit par l'appli).
+  const dans = (heures: number) => new Date(Date.now() + heures * 3600_000).toISOString();
+  const refusees: [string, Record<string, unknown>][] = [
+    ["DATE_PASSEE", { dateHeure: dans(-1) }],
+    ["DATE_TROP_LOINTAINE", { dateHeure: dans(24 * 70) }],
+    ["DATE_INVALIDE", { dateHeure: "demain" }],
+    ["PLACES_INVALIDES", { places: 0 }],
+    ["PLACES_INVALIDES", { places: 9 }],
+    ["PLACES_INVALIDES", { places: 2.5 }],
+    ["PRIX_INVALIDE", { prix: -1 }],
+    ["PRIX_INVALIDE", { prix: 1000 }],
+    ["PRIX_INVALIDE", { prix: "3" }],
+    ["LIEU_INVALIDE", { depart: { adresse: "", latitude: 36.8, longitude: 10.18 } }],
+    ["LIEU_INVALIDE", { arrivee: { adresse: "Nulle part", latitude: 200, longitude: 10 } }],
+    ["LIEUX_TROP_PROCHES", { arrivee: { ...depart, adresse: "Tunis centre bis" } }],
+  ];
+  for (const [code, changement] of refusees) {
+    try {
+      await appel(conducteur, "publierTrajet", { ...trajet, ...changement });
+      throw new Error(`publierTrajet aurait dû refuser (${code}) : ${JSON.stringify(changement)}`);
+    } catch (e) {
+      if (!String(e).includes(`INVALID_ARGUMENT ${code}`)) throw e;
+    }
+  }
+  console.log(`✓ publierTrajet refuse les données invalides (${refusees.length} cas)`);
+
   const { id: trajetId } = await appel(conducteur, "publierTrajet", trajet);
   console.log("✓ trajet publié", trajetId);
 

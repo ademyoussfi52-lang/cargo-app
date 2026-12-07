@@ -292,6 +292,39 @@ void main() {
     expect(offresModifiees.value, 1, reason: 'les Offres se rechargent');
   });
 
+  testWidgets('Publier : prix trop élevé refusé avant tout envoi', (
+    tester,
+  ) async {
+    var appels = 0;
+    await monterAccueil(
+      tester,
+      publier:
+          ({
+            required depart,
+            required arrivee,
+            required dateHeure,
+            required places,
+            required prix,
+          }) async {
+            appels++;
+            return 'trajet-1';
+          },
+    );
+
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    await choisir(tester, 'champ-depart', 'El Manar');
+    await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+    await tester.enterText(find.byKey(const Key('champ-prix')), '500');
+    await toucher(tester, find.text('Publier le trajet'));
+
+    expect(
+      find.text('Le prix par place doit être entre 0 et 200 DT.'),
+      findsOneWidget,
+    );
+    expect(appels, 0);
+  });
+
   testWidgets('Publier : erreur du serveur affichée, rien de publié', (
     tester,
   ) async {
