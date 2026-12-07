@@ -87,10 +87,13 @@ const aVenir: [IdConducteur, Lieu, Lieu, number, number, number, number, number]
   ["demo-amira", lieux.ariana, lieux.monastir, 2, 8, 30, 3, 18],
   ["demo-rania", lieux.ghazala, lieux.aeroportMonastir, 3, 6, 0, 2, 17],
   ["demo-salma", lieux.ariana, lieux.sahline, 4, 15, 0, 3, 16],
-  // À l'intérieur de Sfax : « Sakiet Ezzit → Menzel Chaker » trouve les deux premiers
-  // (mêmes délégations), pas les deux autres (autres délégations du même gouvernorat).
+  // À l'intérieur de Sfax : « Sakiet Ezzit → Menzel Chaker » trouve les deux premiers, le retour
+  // les deux suivants (mêmes délégations), pas les deux derniers (autres délégations de Sfax).
   ["demo-karim", lieux.sakietEzzit, lieux.menzelChaker, 1, 7, 0, 3, 4],
   ["demo-salma", lieux.sakietEzzitNord, lieux.menzelChaker, 3, 16, 30, 2, 4.5],
+  // Retours Menzel Chaker → Sakiet Ezzit (un trajet ne compte que dans son sens).
+  ["demo-karim", lieux.menzelChaker, lieux.sakietEzzit, 1, 18, 0, 3, 4],
+  ["demo-mehdi", lieux.menzelChaker, lieux.sakietEzzitNord, 3, 18, 15, 2, 4.5],
   ["demo-karim", lieux.sfax, lieux.agareb, 2, 8, 0, 3, 3],
   ["demo-mehdi", lieux.sakietEddaier, lieux.sfax, 1, 7, 30, 2, 2],
 ];
