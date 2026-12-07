@@ -295,9 +295,21 @@ const Map<String, (String, String)> traductions = {
     'اختر نقطة الانطلاق والوصول.',
   ),
   'Indiquez un prix valide.': ('Enter a valid price.', 'أدخل سعرًا صالحًا.'),
-  'Trajet publié : {depart} → {arrivee} (démo)': (
-    'Ride published: {depart} → {arrivee} (demo)',
-    'تم نشر الرحلة: {depart} ← {arrivee} (تجربة)',
+  'Trajet publié : {depart} → {arrivee}': (
+    'Ride published: {depart} → {arrivee}',
+    'تم نشر الرحلة: {depart} ← {arrivee}',
+  ),
+  'Session expirée. Reconnectez-vous.': (
+    'Session expired. Please log in again.',
+    'انتهت الجلسة. سجّل الدخول مجددًا.',
+  ),
+  'Vérifiez votre identité avant de publier un trajet.': (
+    'Verify your identity before publishing a ride.',
+    'تحقق من هويتك قبل نشر رحلة.',
+  ),
+  'Informations du trajet incomplètes.': (
+    'Ride details are incomplete.',
+    'معلومات الرحلة غير مكتملة.',
   ),
   "Calcul de l'itinéraire…": ('Calculating route…', 'جارٍ حساب المسار…'),
   "Itinéraire routier indisponible — tracé à vol d'oiseau": (
@@ -342,6 +354,14 @@ const Map<String, (String, String)> traductions = {
     'جرّب وقتًا آخر أو نقطة انطلاق أخرى.',
   ),
   'Modifier la recherche': ('Edit search', 'تعديل البحث'),
+  'Choisissez votre trajet': ('Choose your trip', 'اختر رحلتك'),
+  "Indiquez votre départ et votre arrivée dans l'Accueil pour voir les offres qui vous conviennent.":
+      (
+        'Enter your departure and arrival on the Home screen to see offers that suit you.',
+        'حدّد نقطة الانطلاق والوصول في الصفحة الرئيسية لرؤية العروض المناسبة لك.',
+      ),
+  'Choisir mon trajet': ('Choose my trip', 'اختيار رحلتي'),
+  'Offres indisponibles': ('Offers unavailable', 'العروض غير متاحة'),
   'Votre offre': ('Your offer', 'عرضك'),
   '★ {note} · {n} avis': ('★ {note} · {n} reviews', '★ {note} · {n} تقييم'),
   '{places} places · {prix} DT': (

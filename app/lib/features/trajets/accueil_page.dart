@@ -2,7 +2,8 @@
 // Écran : Accueil — carte + fiche glissante « Chercher un trajet » / « Publier un trajet ».
 // Départ / Arrivée : on écrit directement dans le champ (suggestions juste en dessous),
 // ou on touche l'icône carte à droite du champ actif pour placer le repère à la main.
-// Étape 1 : données fictives (lieux de démo, publication simulée). Étape 3 : Backend.instance.
+// « Chercher » transmet départ / arrivée aux Offres ; « Publier » envoie le trajet au serveur
+// (serveur_trajets.dart).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'itineraire.dart';
 import 'logo_accueil.dart';
 import 'mode_app.dart';
 import 'recherche_lieu.dart';
+import 'serveur_trajets.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../core/widgets/verre_liquide.dart';
 
@@ -52,6 +54,7 @@ class AccueilPage extends StatefulWidget {
     this.verifierIdentite = exigerVerification,
     this.chargerItineraire = itineraireOsrm,
     this.chercherLieux = lieuxPhoton,
+    this.publierTrajet = publicationServeur,
     this.mode,
   });
 
@@ -66,6 +69,9 @@ class AccueilPage extends StatefulWidget {
 
   /// Recherche de lieux par leur nom pendant la frappe. Injectable pour les tests.
   final ChercheurLieux chercherLieux;
+
+  /// Envoi du trajet au serveur. Injectable pour les tests.
+  final PublieurTrajet publierTrajet;
 
   /// Chercher / Publier, partagé avec la barre du bas et le Profil (par défaut : [modeApp]).
   final ValueNotifier<ModeAccueil>? mode;
@@ -110,6 +116,9 @@ class _AccueilPageState extends State<AccueilPage> {
   Lieu? _arrivee;
   DateTime _dateHeure = _prochaineHeure();
   int _places = 3;
+
+  /// Publication envoyée, réponse du serveur attendue (bouton bloqué).
+  bool _publicationEnCours = false;
 
   Itineraire? _itineraire;
   bool _calculItineraire = false;
@@ -391,12 +400,15 @@ class _AccueilPageState extends State<AccueilPage> {
 
   void _chercher() {
     if (!_lieuxValides()) return;
-    // TODO(Dev B, étape 3) : transmettre départ / arrivée à Offres → Backend.instance.rechercherTrajets.
+    rechercheCourante.value = RechercheTrajet(
+      depart: _depart!,
+      arrivee: _arrivee!,
+    );
     context.go('${Routes.offres}?filtre=monTrajet');
   }
 
   Future<void> _publier() async {
-    if (!_lieuxValides()) return;
+    if (_publicationEnCours || !_lieuxValides()) return;
     final prix = double.tryParse(_prix.text.replaceAll(',', '.'));
     if (prix == null || prix < 0) {
       _message(tr('Indiquez un prix valide.'));
@@ -404,13 +416,29 @@ class _AccueilPageState extends State<AccueilPage> {
     }
     // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
     if (!await widget.verifierIdentite(context) || !mounted) return;
-    // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...).
-    _message(
-      tr('Trajet publié : {depart} → {arrivee} (démo)', {
-        'depart': _depart!.adresse,
-        'arrivee': _arrivee!.adresse,
-      }),
-    );
+    final depart = _depart!, arrivee = _arrivee!;
+    setState(() => _publicationEnCours = true);
+    try {
+      await widget.publierTrajet(
+        depart: depart,
+        arrivee: arrivee,
+        dateHeure: _dateHeure,
+        places: _places,
+        prix: prix,
+      );
+      offresModifiees.value++; // la page Offres se recharge
+      if (!mounted) return;
+      _message(
+        tr('Trajet publié : {depart} → {arrivee}', {
+          'depart': depart.adresse,
+          'arrivee': arrivee.adresse,
+        }),
+      );
+    } catch (e) {
+      if (mounted) _message(messageErreurTrajets(e));
+    } finally {
+      if (mounted) setState(() => _publicationEnCours = false);
+    }
   }
 
   void _message(String texte) {
@@ -653,6 +681,7 @@ class _AccueilPageState extends State<AccueilPage> {
       CargoButton(
         label: publier ? tr('Publier le trajet') : tr('Chercher un trajet'),
         onPressed: publier ? _publier : _chercher,
+        loading: publier && _publicationEnCours,
       ),
     ];
   }
