@@ -1,5 +1,7 @@
 // Responsable : Dev C (Hedi & Youssef)
 // Écran « Demandes » (conducteur) : demandes reçues → Accepter / Refuser. Maquette : request.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/langue.dart';
@@ -17,6 +19,7 @@ class DemandesPage extends StatefulWidget {
     super.key,
     this.charger = demandesServeur,
     this.repondre = reponseServeur,
+    this.actualisation = const Duration(seconds: 20),
   });
 
   /// Charge les demandes reçues (serveur ; remplacé dans les tests).
@@ -24,6 +27,10 @@ class DemandesPage extends StatefulWidget {
 
   /// Accepte ou refuse une demande (serveur ; remplacé dans les tests).
   final RepondeurDemande repondre;
+
+  /// Recharge les demandes à cet intervalle : une nouvelle demande apparaît
+  /// sans que le conducteur ait à tirer la liste vers le bas.
+  final Duration actualisation;
 
   @override
   State<DemandesPage> createState() => _DemandesPageState();
@@ -37,10 +44,19 @@ class _DemandesPageState extends State<DemandesPage> {
   /// Demandes dont la réponse part au serveur (boutons désactivés).
   final _enCours = <String>{};
 
+  Timer? _minuteur;
+
   @override
   void initState() {
     super.initState();
     _charger();
+    _minuteur = Timer.periodic(widget.actualisation, (_) => _charger());
+  }
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    super.dispose();
   }
 
   Future<void> _charger() async {

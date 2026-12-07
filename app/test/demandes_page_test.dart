@@ -163,6 +163,28 @@ void main() {
     expect(find.text('Hedi TRIGUI'), findsOneWidget);
   });
 
+  testWidgets('Une nouvelle demande apparaît toute seule (rechargement)', (
+    tester,
+  ) async {
+    var liste = <DemandeRecue>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CargoTheme.dark,
+        home: DemandesPage(
+          charger: () async => liste,
+          actualisation: const Duration(seconds: 20),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Aucune demande pour le moment'), findsOneWidget);
+
+    liste = [demande('d1', 'Hedi TRIGUI', StatutDemande.enAttente)];
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pump();
+    expect(find.text('Hedi TRIGUI'), findsOneWidget);
+  });
+
   testWidgets('Une demande déjà traitée n’a pas de boutons', (tester) async {
     await afficher(tester, [
       demande('d1', 'Mouhamed Ali', StatutDemande.acceptee),
