@@ -6,8 +6,8 @@ import '../../core/i18n/langue.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
-import '../demandes/donnees_fictives.dart';
 import '../demandes/format.dart';
+import '../demandes/serveur_demandes.dart';
 import '../../core/widgets/verre_liquide.dart';
 
 /// Libellé affiché sous les étoiles (index = note).
@@ -21,22 +21,56 @@ const libellesNote = [
 ];
 
 class NotationPage extends StatefulWidget {
-  const NotationPage({super.key, required this.trajetId, this.trajet});
+  const NotationPage({
+    super.key,
+    required this.trajetId,
+    this.trajet,
+    this.charger = trajetServeur,
+    this.envoyer = avisServeur,
+  });
   final String trajetId;
 
-  /// Trajet à noter (tests). Par défaut : trajet fictif de l'étape 1.
+  /// Trajet à noter s'il est déjà connu ; sinon il est chargé avec [charger].
   final Trajet? trajet;
+
+  /// Charge le trajet [trajetId] (serveur ; remplacé dans les tests).
+  final ChargeurTrajet charger;
+
+  /// Envoie l'avis (serveur ; remplacé dans les tests).
+  final EnvoyeurAvis envoyer;
 
   @override
   State<NotationPage> createState() => _NotationPageState();
 }
 
 class _NotationPageState extends State<NotationPage> {
-  // TODO(Dev C, étape 3 #20): charger le trajet widget.trajetId depuis le backend.
-  late final Trajet _trajet = widget.trajet ?? trajetFictif;
+  late Trajet? _trajet = widget.trajet;
+  Object? _erreurChargement;
   final _commentaire = TextEditingController();
   int _note = 0;
+  bool _envoi = false;
   bool _envoye = false;
+  String? _erreurEnvoi;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_trajet == null) _chargerTrajet();
+  }
+
+  Future<void> _chargerTrajet() async {
+    try {
+      final t = await widget.charger(widget.trajetId);
+      if (mounted) setState(() => _trajet = t);
+    } catch (e) {
+      if (mounted) setState(() => _erreurChargement = e);
+    }
+  }
+
+  void _reessayer() {
+    setState(() => _erreurChargement = null);
+    _chargerTrajet();
+  }
 
   @override
   void dispose() {
@@ -44,17 +78,68 @@ class _NotationPageState extends State<NotationPage> {
     super.dispose();
   }
 
-  void _envoyer() {
-    // TODO(Dev C, étape 3 #20): Backend.instance.creerAvis(widget.trajetId, _note, commentaire).
-    setState(() => _envoye = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tr('Merci, votre avis a été envoyé.'))),
-    );
+  Future<void> _envoyer() async {
+    if (_envoi) return;
+    setState(() {
+      _envoi = true;
+      _erreurEnvoi = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.envoyer(widget.trajetId, _note, _commentaire.text.trim());
+      if (!mounted) return;
+      setState(() => _envoye = true);
+      messenger.showSnackBar(
+        SnackBar(content: Text(tr('Merci, votre avis a été envoyé.'))),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _erreurEnvoi = messageErreurDemandes(e));
+    } finally {
+      if (mounted) setState(() => _envoi = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final t = _trajet;
+    if (t == null) {
+      return Scaffold(
+        appBar: AppBar(backgroundColor: Colors.transparent),
+        body: Center(
+          child: _erreurChargement == null
+              ? const CircularProgressIndicator(
+                  key: Key('chargement-trajet'),
+                  color: CargoColors.go,
+                )
+              : Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.cloud_off,
+                        color: CargoColors.muted,
+                        size: 48,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        messageErreurDemandes(_erreurChargement!),
+                        key: const Key('erreur-trajet'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: CargoColors.muted),
+                      ),
+                      const SizedBox(height: 20),
+                      CargoButton(
+                        label: tr('Réessayer'),
+                        outlined: true,
+                        onPressed: _reessayer,
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(backgroundColor: Colors.transparent),
       body: SafeArea(
@@ -142,8 +227,18 @@ class _NotationPageState extends State<NotationPage> {
       ),
     ),
     const SizedBox(height: 12),
+    if (_erreurEnvoi != null) ...[
+      Text(
+        _erreurEnvoi!,
+        key: const Key('erreur-avis'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: CargoColors.danger, fontSize: 15),
+      ),
+      const SizedBox(height: 12),
+    ],
     CargoButton(
       label: tr('Envoyer mon avis'),
+      loading: _envoi,
       onPressed: _note == 0 ? null : _envoyer,
     ),
   ];

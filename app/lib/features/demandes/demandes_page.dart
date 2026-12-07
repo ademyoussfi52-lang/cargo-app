@@ -1,5 +1,7 @@
 // Responsable : Dev C (Hedi & Youssef)
 // Écran « Demandes » (conducteur) : demandes reçues → Accepter / Refuser. Maquette : request.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/langue.dart';
@@ -7,94 +9,214 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import 'demande_recue.dart';
-import 'donnees_fictives.dart';
 import 'format.dart';
+import 'serveur_demandes.dart';
 import '../../core/widgets/verre_liquide.dart';
 import '../menu/menu_lateral.dart';
 
 class DemandesPage extends StatefulWidget {
-  const DemandesPage({super.key, this.demandes});
+  const DemandesPage({
+    super.key,
+    this.charger = demandesServeur,
+    this.repondre = reponseServeur,
+    this.actualisation = const Duration(seconds: 20),
+  });
 
-  /// Demandes à afficher (tests). Par défaut : données fictives de l'étape 1.
-  final List<DemandeRecue>? demandes;
+  /// Charge les demandes reçues (serveur ; remplacé dans les tests).
+  final ChargeurDemandes charger;
+
+  /// Accepte ou refuse une demande (serveur ; remplacé dans les tests).
+  final RepondeurDemande repondre;
+
+  /// Recharge les demandes à cet intervalle : une nouvelle demande apparaît
+  /// sans que le conducteur ait à tirer la liste vers le bas.
+  final Duration actualisation;
 
   @override
   State<DemandesPage> createState() => _DemandesPageState();
 }
 
 class _DemandesPageState extends State<DemandesPage> {
-  // TODO(Dev C, étape 3 #20): charger Backend.instance.demandesRecues().
-  late List<DemandeRecue> _demandes = widget.demandes ?? demandesFictives();
+  /// null tant que le premier chargement n'est pas fini.
+  List<DemandeRecue>? _demandes;
+  Object? _erreur;
 
-  void _repondre(DemandeRecue d, {required bool accepter}) {
-    // TODO(Dev C, étape 3 #20): Backend.instance.accepterDemande / refuserDemande.
+  /// Demandes dont la réponse part au serveur (boutons désactivés).
+  final _enCours = <String>{};
+
+  Timer? _minuteur;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+    _minuteur = Timer.periodic(widget.actualisation, (_) => _charger());
+  }
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _charger() async {
+    try {
+      final demandes = await widget.charger();
+      if (mounted) {
+        setState(() {
+          _demandes = demandes;
+          _erreur = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _erreur = e);
+    }
+  }
+
+  void _reessayer() {
     setState(() {
-      _demandes = [
-        for (final x in _demandes)
-          x.demande.id == d.demande.id
-              ? x.avecStatut(
-                  accepter ? StatutDemande.acceptee : StatutDemande.refusee,
-                )
-              : x,
-      ];
+      _erreur = null;
+      _demandes = null;
     });
+    _charger();
+  }
+
+  Future<void> _repondre(DemandeRecue d, {required bool accepter}) async {
+    final id = d.demande.id;
+    if (!_enCours.add(id)) return; // double appui
+    setState(() {});
+    final messenger = ScaffoldMessenger.of(context);
     final nom = d.demande.passagerNom;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          accepter
-              ? tr('Place réservée pour {nom}. Il est prévenu.', {'nom': nom})
-              : tr('Demande de {nom} refusée.', {'nom': nom}),
+    try {
+      await widget.repondre(id, accepter: accepter);
+      if (!mounted) return;
+      setState(() {
+        _demandes = [
+          for (final x in _demandes ?? const <DemandeRecue>[])
+            x.demande.id == id
+                ? x.avecStatut(
+                    accepter ? StatutDemande.acceptee : StatutDemande.refusee,
+                  )
+                : x,
+        ];
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            accepter
+                ? tr('Place réservée pour {nom}. Il est prévenu.', {'nom': nom})
+                : tr('Demande de {nom} refusée.', {'nom': nom}),
+          ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(messageErreurDemandes(e))));
+    } finally {
+      if (mounted) setState(() => _enCours.remove(id));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final aTraiter = _demandes.any(
-      (d) => d.demande.statut == StatutDemande.enAttente,
-    );
+    final demandes = _demandes;
+    final aTraiter =
+        demandes?.any((d) => d.demande.statut == StatutDemande.enAttente) ??
+        false;
     return Scaffold(
       body: SafeArea(
         bottom: false, // la liste passe sous la barre du bas
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            32 + MediaQuery.paddingOf(context).bottom, // place de la barre
-          ),
-          children: [
-            Row(
-              children: [
-                const BoutonMenu(),
-                Expanded(
-                  child: Text(tr('Demandes'), style: CargoTheme.display(30)),
-                ),
-              ],
+        child: RefreshIndicator(
+          color: CargoColors.go,
+          onRefresh: _charger,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              24,
+              24,
+              32 + MediaQuery.paddingOf(context).bottom, // place de la barre
             ),
-            const SizedBox(height: 20),
-            if (_demandes.isEmpty)
-              const _AucuneDemande()
-            else
-              for (final d in _demandes) ...[
-                _CarteDemande(
-                  demande: d,
-                  onAccepter: () => _repondre(d, accepter: true),
-                  onRefuser: () => _repondre(d, accepter: false),
-                ),
-                const SizedBox(height: 16),
-              ],
-            if (aTraiter)
-              Text(
-                tr(
-                  'Si vous acceptez, la place est réservée et le passager est prévenu.',
-                ),
-                style: TextStyle(color: CargoColors.muted, fontSize: 15),
+            children: [
+              Row(
+                children: [
+                  const BoutonMenu(),
+                  Expanded(
+                    child: Text(tr('Demandes'), style: CargoTheme.display(30)),
+                  ),
+                ],
               ),
-          ],
+              const SizedBox(height: 20),
+              if (_erreur != null && demandes == null)
+                _ErreurDemandes(
+                  message: messageErreurDemandes(_erreur!),
+                  onReessayer: _reessayer,
+                )
+              else if (demandes == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      key: Key('chargement-demandes'),
+                      color: CargoColors.go,
+                    ),
+                  ),
+                )
+              else if (demandes.isEmpty)
+                const _AucuneDemande()
+              else
+                for (final d in demandes) ...[
+                  _CarteDemande(
+                    demande: d,
+                    occupe: _enCours.contains(d.demande.id),
+                    onAccepter: () => _repondre(d, accepter: true),
+                    onRefuser: () => _repondre(d, accepter: false),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              if (aTraiter)
+                Text(
+                  tr(
+                    'Si vous acceptez, la place est réservée et le passager est prévenu.',
+                  ),
+                  style: TextStyle(color: CargoColors.muted, fontSize: 15),
+                ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Le serveur n'a pas répondu : message et bouton « Réessayer ».
+class _ErreurDemandes extends StatelessWidget {
+  const _ErreurDemandes({required this.message, required this.onReessayer});
+  final String message;
+  final VoidCallback onReessayer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          const Icon(Icons.cloud_off, color: CargoColors.muted, size: 48),
+          const SizedBox(height: 12),
+          Text(tr('Demandes indisponibles'), style: CargoTheme.display(16)),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            key: const Key('erreur-demandes'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: CargoColors.muted),
+          ),
+          const SizedBox(height: 20),
+          CargoButton(
+            label: tr('Réessayer'),
+            outlined: true,
+            onPressed: onReessayer,
+          ),
+        ],
       ),
     );
   }
@@ -105,8 +227,12 @@ class _CarteDemande extends StatelessWidget {
     required this.demande,
     required this.onAccepter,
     required this.onRefuser,
+    this.occupe = false,
   });
   final DemandeRecue demande;
+
+  /// La réponse part au serveur : boutons désactivés.
+  final bool occupe;
   final VoidCallback onAccepter;
   final VoidCallback onRefuser;
 
@@ -183,13 +309,14 @@ class _CarteDemande extends StatelessWidget {
                   child: CargoButton(
                     label: tr('Refuser'),
                     danger: true,
-                    onPressed: onRefuser,
+                    onPressed: occupe ? null : onRefuser,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: CargoButton(
                     label: tr('Accepter'),
+                    loading: occupe,
                     onPressed: onAccepter,
                   ),
                 ),

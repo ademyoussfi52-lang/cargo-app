@@ -78,9 +78,16 @@ async function main() {
 
   const { id: demandeId } = await appel(passager, "creerDemande", { trajetId, modePaiement: "ESPECES" });
   const recues = await appel(conducteur, "demandesRecues");
-  console.log(`✓ demande créée, conducteur en voit ${recues.length}`);
+  const recue = recues.find((x: any) => x.id === demandeId);
+  if (recue?.trajet?.id !== trajetId || !recue.trajet.conducteurNom) {
+    throw new Error(`demandesRecues sans son trajet : ${JSON.stringify(recue)}`);
+  }
+  console.log(`✓ demande créée, conducteur en voit ${recues.length} (avec leur trajet)`);
   await appel(conducteur, "accepterDemande", { demandeId });
   console.log("✓ demande acceptée");
+  const aNoter = await appel(passager, "trajetParId", { id: trajetId });
+  if (aNoter.id !== trajetId || !aNoter.conducteurNom) throw new Error("trajetParId : trajet incomplet");
+  console.log("✓ trajetParId (écran « Notez votre trajet »)");
   await appel(passager, "creerAvis", { trajetId, note: 5, commentaire: "Parfait" });
   const profil = await appel(conducteur, "monProfil");
   console.log(`✓ avis créé — note conducteur : ${profil.noteMoyenne} (${profil.nbAvis} avis)`);

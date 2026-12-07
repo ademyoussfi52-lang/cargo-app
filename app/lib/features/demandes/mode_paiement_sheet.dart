@@ -8,21 +8,23 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../models/models.dart';
 import 'format.dart';
+import 'serveur_demandes.dart';
 import '../../core/widgets/verre_liquide.dart';
 
-/// Ouvre la feuille et renvoie le mode choisi (null si le passager ferme la feuille).
+/// Ouvre la feuille ; la demande part au serveur depuis la feuille.
+/// Renvoie le mode choisi une fois la demande envoyée (null si le passager ferme la feuille).
 Future<ModePaiement?> showModePaiementSheet(
   BuildContext context,
-  Trajet trajet,
-) async {
+  Trajet trajet, {
+  EnvoyeurDemande envoyer = demandeServeur,
+}) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   // Feuille de verre, ouverte au-dessus de la barre du bas.
   final mode = await showFeuilleVerre<ModePaiement>(
     context: context,
-    builder: (_) => ModePaiementSheet(trajet: trajet),
+    builder: (_) => ModePaiementSheet(trajet: trajet, envoyer: envoyer),
   );
   if (mode != null) {
-    // TODO(Dev C, étape 3 #20): Backend.instance.creerDemande(trajet.id, mode) + gestion des erreurs.
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
@@ -38,8 +40,15 @@ Future<ModePaiement?> showModePaiementSheet(
 }
 
 class ModePaiementSheet extends StatefulWidget {
-  const ModePaiementSheet({super.key, required this.trajet});
+  const ModePaiementSheet({
+    super.key,
+    required this.trajet,
+    this.envoyer = demandeServeur,
+  });
   final Trajet trajet;
+
+  /// Envoie la demande (serveur ; remplacé dans les tests).
+  final EnvoyeurDemande envoyer;
 
   @override
   State<ModePaiementSheet> createState() => _ModePaiementSheetState();
@@ -47,6 +56,27 @@ class ModePaiementSheet extends StatefulWidget {
 
 class _ModePaiementSheetState extends State<ModePaiementSheet> {
   ModePaiement _mode = ModePaiement.especes;
+  bool _envoi = false;
+  String? _erreur;
+
+  Future<void> _envoyer() async {
+    if (_envoi) return;
+    setState(() {
+      _envoi = true;
+      _erreur = null;
+    });
+    try {
+      await widget.envoyer(widget.trajet.id, _mode);
+      if (mounted) Navigator.pop(context, _mode);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _envoi = false;
+          _erreur = messageErreurDemandes(e);
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,9 +111,19 @@ class _ModePaiementSheetState extends State<ModePaiementSheet> {
               onTap: () => setState(() => _mode = ModePaiement.carte),
             ),
             const SizedBox(height: 20),
+            if (_erreur != null) ...[
+              Text(
+                _erreur!,
+                key: const Key('erreur-demande'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: CargoColors.danger, fontSize: 15),
+              ),
+              const SizedBox(height: 12),
+            ],
             CargoButton(
               label: tr('Envoyer la demande'),
-              onPressed: () => Navigator.pop(context, _mode),
+              loading: _envoi,
+              onPressed: _envoyer,
             ),
           ],
         ),

@@ -415,6 +415,34 @@ const Map<String, (String, String)> traductions = {
       ),
   'Choisir mon trajet': ('Choose my trip', 'اختيار رحلتي'),
   'Offres indisponibles': ('Offers unavailable', 'العروض غير متاحة'),
+  // Demandes et avis (serveur)
+  'Demandes indisponibles': ('Requests unavailable', 'الطلبات غير متاحة'),
+  'Vous ne pouvez pas réserver votre propre trajet.': (
+    'You cannot book your own ride.',
+    'لا يمكنك حجز رحلتك الخاصة.',
+  ),
+  'Plus de place disponible sur ce trajet.': (
+    'No seats left on this ride.',
+    'لم تعد هناك مقاعد متاحة في هذه الرحلة.',
+  ),
+  'Cette demande a déjà été traitée.': (
+    'This request has already been handled.',
+    'تمت معالجة هذا الطلب مسبقًا.',
+  ),
+  "Ce trajet n'est plus disponible.": (
+    'This ride is no longer available.',
+    'هذه الرحلة لم تعد متاحة.',
+  ),
+  'Demande introuvable.': ('Request not found.', 'الطلب غير موجود.'),
+  "Vous n'avez pas voyagé sur ce trajet.": (
+    'You did not travel on this ride.',
+    'لم تسافر في هذه الرحلة.',
+  ),
+  'Vous avez déjà noté ce trajet.': (
+    'You have already rated this ride.',
+    'لقد قيّمت هذه الرحلة مسبقًا.',
+  ),
+  'Trajet introuvable.': ('Ride not found.', 'الرحلة غير موجودة.'),
   'Votre offre': ('Your offer', 'عرضك'),
   '★ {note} · {n} avis': ('★ {note} · {n} reviews', '★ {note} · {n} تقييم'),
   '{places} places · {prix} DT': (
