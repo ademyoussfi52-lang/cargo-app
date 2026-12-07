@@ -339,6 +339,31 @@ const Map<String, (String, String)> traductions = {
     'جارٍ البحث عن العنوان…',
   ),
   'Valider ce point': ('Confirm this point', 'تأكيد هذه النقطة'),
+  'Ma position': ('My location', 'موقعي'),
+  'Localisation en cours…': ('Locating…', 'جارٍ تحديد الموقع…'),
+  'Partir de là où vous êtes': (
+    'Start from where you are',
+    'انطلق من مكانك الحالي',
+  ),
+  'Réglages': ('Settings', 'الإعدادات'),
+  'Activez la localisation de votre téléphone pour utiliser votre position.': (
+    "Turn on your phone's location to use your position.",
+    'فعّل خدمة الموقع في هاتفك لاستخدام موقعك.',
+  ),
+  "CarGo n'a pas accès à votre position. Autorisez-la pour l'utiliser comme départ.":
+      (
+        "CarGo can't access your location. Allow it to use it as your departure.",
+        'لا يمكن لـ CarGo الوصول إلى موقعك. اسمح بذلك لاستخدامه كنقطة انطلاق.',
+      ),
+  "L'accès à votre position est bloqué. Autorisez-le dans les réglages de l'appli.":
+      (
+        "Location access is blocked. Allow it in the app's settings.",
+        'الوصول إلى موقعك محظور. اسمح به من إعدادات التطبيق.',
+      ),
+  'Position introuvable pour le moment. Réessayez dans un instant.': (
+    "Can't find your location right now. Try again in a moment.",
+    'تعذّر تحديد موقعك حاليًا. أعد المحاولة بعد لحظة.',
+  ),
   'Offres de trajet': ('Ride offers', 'عروض الرحلات'),
   'Toutes': ('All', 'الكل'),
   'Pour mon trajet': ('For my trip', 'لرحلتي'),

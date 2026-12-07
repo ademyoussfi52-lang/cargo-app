@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/features/trajets/adresse.dart';
 import 'package:cargo/features/trajets/carte_page.dart';
+import 'package:cargo/features/trajets/position.dart';
 import 'package:cargo/models/lieu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -44,10 +45,12 @@ class _AppelantState extends State<_Appelant> {
 }
 
 /// [adresse] : faux géocodage inverse (par défaut : aucun nom trouvé).
+/// [localiser] : faux GPS (par défaut : position refusée).
 Future<void> ouvrirCarte(
   WidgetTester tester, {
   String cible = Routes.carte,
   ChercheurAdresse? adresse,
+  Localisateur? localiser,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -64,6 +67,10 @@ Future<void> ouvrirCarte(
         builder: (_, _) => CartePage(
           afficherTuiles: false,
           chercherAdresse: adresse ?? (_) async => null,
+          localiser:
+              localiser ??
+              () async =>
+                  throw const PositionIndisponible(ProblemePosition.refusee),
         ),
       ),
     ],
@@ -90,6 +97,68 @@ Future<void> toucherCarte(WidgetTester tester) async {
 }
 
 void main() {
+  group('Ma position (GPS)', () {
+    const ici = LatLng(36.8920, 10.1875);
+
+    testWidgets("À l'ouverture : point bleu là où se trouve l'utilisateur", (
+      tester,
+    ) async {
+      await ouvrirCarte(tester, localiser: () async => ici);
+
+      final marqueur = tester
+          .widget<MarkerLayer>(find.byType(MarkerLayer))
+          .markers
+          .singleWhere((m) => m.key == const Key('ma-position'));
+      expect(marqueur.point, ici);
+      // Aucun repère posé : il faut toujours choisir un point.
+      expect(boutonValider(tester).onPressed, isNull);
+    });
+
+    testWidgets('Position refusée : pas de point bleu, carte utilisable', (
+      tester,
+    ) async {
+      await ouvrirCarte(tester);
+
+      expect(find.byKey(const Key('ma-position')), findsNothing);
+      expect(find.byKey(const Key('carte')), findsOneWidget);
+    });
+
+    testWidgets("« Ma position » pose le repère et le renvoie à l'appelant", (
+      tester,
+    ) async {
+      await ouvrirCarte(
+        tester,
+        localiser: () async => ici,
+        adresse: (_) async => "SUP'COM, Ariana",
+      );
+
+      await tester.tap(find.byKey(const Key('bouton-ma-position')));
+      await tester.pumpAndSettle();
+      expect(find.text("SUP'COM, Ariana"), findsOneWidget);
+
+      await tester.tap(find.text('Valider ce point'));
+      await tester.pumpAndSettle();
+      expect(find.text("Résultat : SUP'COM, Ariana"), findsOneWidget);
+    });
+
+    testWidgets('« Ma position » refusée : message, aucun repère', (
+      tester,
+    ) async {
+      await ouvrirCarte(tester);
+
+      await tester.tap(find.byKey(const Key('bouton-ma-position')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "CarGo n'a pas accès à votre position. Autorisez-la pour l'utiliser comme départ.",
+        ),
+        findsOneWidget,
+      );
+      expect(boutonValider(tester).onPressed, isNull);
+    });
+  });
+
   testWidgets(
     'Le nom réel du lieu s\'affiche et est renvoyé à l\'écran appelant',
     (tester) async {
