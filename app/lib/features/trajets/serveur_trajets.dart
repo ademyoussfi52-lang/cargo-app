@@ -2,9 +2,11 @@
 // Liens entre l'Accueil, les Offres et le serveur (functions/src/trajets.ts) :
 // - le trajet recherché depuis l'Accueil, lu par Offres « Pour mon trajet » ;
 // - un compteur augmenté après chaque publication, pour que les Offres se rechargent ;
-// - les appels serveur (injectables pour les tests) et les messages d'erreur lisibles.
+// - les appels serveur (injectables pour les tests) et les messages d'erreur lisibles ;
+// - les règles d'une publication, vérifiées ici avant l'envoi ET par le serveur.
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/i18n/langue.dart';
 import '../../core/services/backend.dart';
@@ -59,6 +61,70 @@ Future<String> publicationServeur({
   prix: prix,
 );
 
+// Règles d'une publication : les mêmes que functions/src/trajets.ts.
+const placesMax = 8;
+const prixMax = 200.0; // DT par place
+const joursMax = 60; // le calendrier ne propose pas plus loin
+const distanceMinMetres = 500; // départ et arrivée distincts
+
+/// Codes des règles d'une publication : ceux que renvoie le serveur (message d'erreur).
+abstract final class CodeRegle {
+  static const lieuInvalide = 'LIEU_INVALIDE';
+  static const lieuxTropProches = 'LIEUX_TROP_PROCHES';
+  static const dateInvalide = 'DATE_INVALIDE';
+  static const datePassee = 'DATE_PASSEE';
+  static const dateTropLointaine = 'DATE_TROP_LOINTAINE';
+  static const placesInvalides = 'PLACES_INVALIDES';
+  static const prixInvalide = 'PRIX_INVALIDE';
+}
+
+/// Code de la règle non respectée (mêmes codes que le serveur), ou `null` si tout va bien.
+String? reglePublicationEnfreinte({
+  required Lieu depart,
+  required Lieu arrivee,
+  required DateTime dateHeure,
+  required int places,
+  required double prix,
+  DateTime? maintenant,
+}) {
+  final n = maintenant ?? DateTime.now();
+  const distance = Distance();
+  final ecart = distance(
+    LatLng(depart.latitude, depart.longitude),
+    LatLng(arrivee.latitude, arrivee.longitude),
+  );
+  if (ecart < distanceMinMetres) return CodeRegle.lieuxTropProches;
+  if (dateHeure.isBefore(n)) return CodeRegle.datePassee;
+  if (dateHeure.isAfter(n.add(const Duration(days: joursMax + 1)))) {
+    return CodeRegle.dateTropLointaine;
+  }
+  if (places < 1 || places > placesMax) return CodeRegle.placesInvalides;
+  if (prix.isNaN || prix < 0 || prix > prixMax) return CodeRegle.prixInvalide;
+  return null;
+}
+
+/// Message pour un code de règle (renvoyé par le serveur ou trouvé avant l'envoi).
+String? messageRegle(String? code) => switch (code) {
+  CodeRegle.datePassee => tr(
+    "L'heure de départ est déjà passée. Choisissez une heure à venir.",
+  ),
+  CodeRegle.dateTropLointaine => tr(
+    'Le départ doit avoir lieu dans les 60 prochains jours.',
+  ),
+  CodeRegle.dateInvalide => tr("L'heure de départ n'est pas valide."),
+  CodeRegle.placesInvalides => tr(
+    'Le nombre de places doit être entre 1 et 8.',
+  ),
+  CodeRegle.prixInvalide => tr(
+    'Le prix par place doit être entre 0 et 200 DT.',
+  ),
+  CodeRegle.lieuInvalide => tr(
+    'Départ ou arrivée invalide. Choisissez-les à nouveau.',
+  ),
+  CodeRegle.lieuxTropProches => tr("Le départ et l'arrivée sont trop proches."),
+  _ => null,
+};
+
 /// Message à afficher quand un appel serveur des trajets échoue.
 String messageErreurTrajets(Object erreur) {
   if (erreur is FirebaseFunctionsException) {
@@ -73,7 +139,8 @@ String messageErreurTrajets(Object erreur) {
       case 'failed-precondition' when erreur.message == 'VERIFICATION_REQUISE':
         return tr('Vérifiez votre identité avant de publier un trajet.');
       case 'invalid-argument':
-        return tr('Informations du trajet incomplètes.');
+        return messageRegle(erreur.message) ??
+            tr('Informations du trajet incomplètes.');
     }
   }
   return tr('Une erreur est survenue. Réessayez.');

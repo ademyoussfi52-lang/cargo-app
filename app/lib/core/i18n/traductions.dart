@@ -311,6 +311,34 @@ const Map<String, (String, String)> traductions = {
     'Ride details are incomplete.',
     'معلومات الرحلة غير مكتملة.',
   ),
+  "L'heure de départ est déjà passée. Choisissez une heure à venir.": (
+    'The departure time has already passed. Choose a later time.',
+    'وقت الانطلاق قد مضى. اختر وقتًا لاحقًا.',
+  ),
+  'Le départ doit avoir lieu dans les 60 prochains jours.': (
+    'The departure must be within the next 60 days.',
+    'يجب أن يكون الانطلاق خلال الـ 60 يومًا القادمة.',
+  ),
+  "L'heure de départ n'est pas valide.": (
+    'The departure time is not valid.',
+    'وقت الانطلاق غير صالح.',
+  ),
+  'Le nombre de places doit être entre 1 et 8.': (
+    'The number of seats must be between 1 and 8.',
+    'يجب أن يكون عدد المقاعد بين 1 و8.',
+  ),
+  'Le prix par place doit être entre 0 et 200 DT.': (
+    'The price per seat must be between 0 and 200 TND.',
+    'يجب أن يكون سعر المقعد بين 0 و200 د.ت.',
+  ),
+  'Départ ou arrivée invalide. Choisissez-les à nouveau.': (
+    'Invalid departure or arrival. Please choose them again.',
+    'نقطة الانطلاق أو الوصول غير صالحة. اخترهما من جديد.',
+  ),
+  "Le départ et l'arrivée sont trop proches.": (
+    'The departure and arrival are too close.',
+    'نقطة الانطلاق والوصول قريبتان جدًا.',
+  ),
   "Calcul de l'itinéraire…": ('Calculating route…', 'جارٍ حساب المسار…'),
   "Itinéraire routier indisponible — tracé à vol d'oiseau": (
     'Road route unavailable — showing a straight line',

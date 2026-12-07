@@ -485,6 +485,18 @@ class _AccueilPageState extends State<AccueilPage> {
       _message(tr('Indiquez un prix valide.'));
       return;
     }
+    // Mêmes règles que le serveur, vérifiées avant d'envoyer (heure passée, prix trop élevé…).
+    final regle = reglePublicationEnfreinte(
+      depart: _depart!,
+      arrivee: _arrivee!,
+      dateHeure: _dateHeure,
+      places: _places,
+      prix: prix,
+    );
+    if (regle != null) {
+      _message(messageRegle(regle)!);
+      return;
+    }
     // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
     if (!await widget.verifierIdentite(context) || !mounted) return;
     final depart = _depart!, arrivee = _arrivee!;

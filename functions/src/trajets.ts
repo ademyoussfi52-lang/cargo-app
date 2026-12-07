@@ -7,6 +7,61 @@ type Lieu = { adresse: string; latitude: number; longitude: number };
 const point = (l: Lieu) => ({ type: "Point", coordinates: [l.longitude, l.latitude] });
 const RAYON_KM = 3; // distance max entre le point demandé et le point du trajet
 
+// Règles d'une publication (les mêmes limites que l'appli : 1 à 8 places, 60 jours à l'avance).
+export const PLACES_MAX = 8;
+export const PRIX_MAX = 200; // DT par place
+export const JOURS_MAX = 61; // un jour de marge sur les 60 jours du calendrier de l'appli
+export const DISTANCE_MIN_KM = 0.5; // départ et arrivée distincts
+const TOLERANCE_HORLOGE_MS = 2 * 60_000; // horloge du téléphone un peu en retard
+
+/**
+ * Codes renvoyés (message d'une HttpsError « invalid-argument »), traduits par l'appli :
+ * LIEU_INVALIDE, LIEUX_TROP_PROCHES, DATE_INVALIDE, DATE_PASSEE, DATE_TROP_LOINTAINE,
+ * PLACES_INVALIDES, PRIX_INVALIDE.
+ */
+const refuser = (code: string) => new HttpsError("invalid-argument", code);
+
+/** Garde seulement { adresse, latitude, longitude } valides (rien d'autre n'entre dans la base). */
+export function lieuValide(l: unknown): Lieu {
+  const x = (l ?? {}) as Record<string, unknown>;
+  const adresse = typeof x.adresse === "string" ? x.adresse.trim() : "";
+  const { latitude, longitude } = x;
+  if (!adresse || adresse.length > 200
+    || typeof latitude !== "number" || !Number.isFinite(latitude) || Math.abs(latitude) > 90
+    || typeof longitude !== "number" || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+    throw refuser("LIEU_INVALIDE");
+  }
+  return { adresse, latitude, longitude };
+}
+
+/** Distance à vol d'oiseau en km (formule de haversine). */
+export function distanceKm(a: Lieu, b: Lieu): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.latitude - a.latitude) / 2) ** 2
+    + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** Vérifie une publication ; renvoie les valeurs propres à enregistrer. */
+export function publicationValide(data: any, maintenant = Date.now()) {
+  const depart = lieuValide(data?.depart);
+  const arrivee = lieuValide(data?.arrivee);
+  if (distanceKm(depart, arrivee) < DISTANCE_MIN_KM) throw refuser("LIEUX_TROP_PROCHES");
+
+  const date = typeof data?.dateHeure === "string" ? new Date(data.dateHeure) : new Date(NaN);
+  if (Number.isNaN(date.getTime())) throw refuser("DATE_INVALIDE");
+  if (date.getTime() < maintenant - TOLERANCE_HORLOGE_MS) throw refuser("DATE_PASSEE");
+  if (date.getTime() > maintenant + JOURS_MAX * 86_400_000) throw refuser("DATE_TROP_LOINTAINE");
+
+  const places = data?.places;
+  if (!Number.isInteger(places) || places < 1 || places > PLACES_MAX) throw refuser("PLACES_INVALIDES");
+  const prix = data?.prix;
+  if (typeof prix !== "number" || !Number.isFinite(prix) || prix < 0 || prix > PRIX_MAX) {
+    throw refuser("PRIX_INVALIDE");
+  }
+  return { depart, arrivee, dateHeure: date, places, prix: Math.round(prix * 100) / 100 };
+}
+
 /** Ajoute nom / note du conducteur pour l'affichage des cartes d'offre. */
 async function avecConducteur(trajets: any[]) {
   const d = await db();
@@ -22,17 +77,14 @@ async function avecConducteur(trajets: any[]) {
 
 export const publierTrajet = onCall(opts, async (req) => {
   const id = uid(req);
-  const { depart, arrivee, dateHeure, places, prix } = req.data ?? {};
-  if (!depart || !arrivee || !dateHeure || !(places > 0) || !(prix >= 0)) {
-    throw new HttpsError("invalid-argument", "depart, arrivee, dateHeure, places et prix requis.");
-  }
+  const { depart, arrivee, dateHeure, places, prix } = publicationValide(req.data);
   const d = await db();
   const u = await d.collection(COL.utilisateurs).findOne({ _id: id as never });
   // 1re publication : l'appli doit d'abord afficher l'écran de vérification (CIN + permis).
   if (!u?.estVerifie) throw new HttpsError("failed-precondition", "VERIFICATION_REQUISE");
   const r = await d.collection(COL.trajets).insertOne({
     conducteurId: id, depart, arrivee, departGeo: point(depart), arriveeGeo: point(arrivee),
-    dateHeure: new Date(dateHeure), placesLibres: places, prixParPlace: prix, statut: "PUBLIE", creeLe: new Date(),
+    dateHeure, placesLibres: places, prixParPlace: prix, statut: "PUBLIE", creeLe: new Date(),
   });
   return { id: String(r.insertedId) };
 });
@@ -48,8 +100,8 @@ export const listerOffres = onCall(opts, async (req) => {
 /** Page Offres, onglet « Pour mon trajet » : départ ET arrivée proches, triés par note. */
 export const rechercherTrajets = onCall(opts, async (req) => {
   uid(req);
-  const { depart, arrivee } = req.data ?? {};
-  if (!depart || !arrivee) throw new HttpsError("invalid-argument", "depart et arrivee requis.");
+  const depart = lieuValide(req.data?.depart);
+  const arrivee = lieuValide(req.data?.arrivee);
   const r = RAYON_KM / 6378.1; // radians
   const t = await (await db()).collection(COL.trajets).find({
     statut: "PUBLIE", dateHeure: { $gte: new Date() }, placesLibres: { $gt: 0 },
