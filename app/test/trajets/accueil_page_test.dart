@@ -15,13 +15,21 @@ import 'package:cargo/features/trajets/credit_carte.dart';
 
 /// Itinéraire routier simulé (pas d'appel réseau dans les tests).
 const itineraireTest = Itineraire(
-  points: [LatLng(36.8380, 10.1520), LatLng(36.8400, 10.2100), LatLng(36.8441, 10.2752)],
+  points: [
+    LatLng(36.8380, 10.1520),
+    LatLng(36.8400, 10.2100),
+    LatLng(36.8441, 10.2752),
+  ],
   distanceMetres: 12430,
   dureeSecondes: 1080,
 );
 
 /// Lieu renvoyé par la fausse page Carte.
-const lieuCarte = Lieu(adresse: 'Rue de Marseille, Tunis', latitude: 36.80, longitude: 10.18);
+const lieuCarte = Lieu(
+  adresse: 'Rue de Marseille, Tunis',
+  latitude: 36.80,
+  longitude: 10.18,
+);
 
 /// Monte l'écran Accueil (sans tuiles de carte) avec de fausses pages Offres et Carte.
 /// [verifie] : réponse simulée de la garde « identité vérifiée » avant de publier.
@@ -39,35 +47,52 @@ Future<void> monterAccueil(
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
-  final router = GoRouter(initialLocation: Routes.accueil, routes: [
-    GoRoute(
-      path: Routes.accueil,
-      builder: (_, _) => AccueilPage(
-        afficherCarte: false,
-        verifierIdentite: (_) async => verifie,
-        chargerItineraire: itineraire ?? (_, _) async => null,
-        chercherLieux: recherche ?? (_) async => const [],
-        mode: mode ?? ValueNotifier(ModeAccueil.chercher),
-      ),
-    ),
-    GoRoute(path: Routes.offres, builder: (_, s) => Text('Offres ${s.uri.queryParameters['filtre']}')),
-    GoRoute(
-      path: Routes.carte,
-      builder: (context, s) => Scaffold(
-        body: TextButton(
-          onPressed: () => context.pop(lieuCarte),
-          child: Text('Fausse carte ${s.uri.queryParameters['pour'] ?? 'depart'}'),
+  final router = GoRouter(
+    initialLocation: Routes.accueil,
+    routes: [
+      GoRoute(
+        path: Routes.accueil,
+        builder: (_, _) => AccueilPage(
+          afficherCarte: false,
+          verifierIdentite: (_) async => verifie,
+          chargerItineraire: itineraire ?? (_, _) async => null,
+          chercherLieux: recherche ?? (_) async => const [],
+          mode: mode ?? ValueNotifier(ModeAccueil.chercher),
         ),
       ),
-    ),
-  ]);
-  await tester.pumpWidget(MaterialApp.router(theme: CargoTheme.dark, routerConfig: router));
+      GoRoute(
+        path: Routes.offres,
+        builder: (_, s) => Text('Offres ${s.uri.queryParameters['filtre']}'),
+      ),
+      GoRoute(
+        path: Routes.carte,
+        builder: (context, s) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.pop(lieuCarte),
+            child: Text(
+              'Fausse carte ${s.uri.queryParameters['pour'] ?? 'depart'}',
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    MaterialApp.router(theme: CargoTheme.dark, routerConfig: router),
+  );
   await tester.pumpAndSettle();
 }
 
 /// Texte affiché dans un champ Départ / Arrivée.
-String texteDuChamp(WidgetTester tester, String champ) =>
-    tester.widget<EditableText>(find.descendant(of: find.byKey(Key(champ)), matching: find.byType(EditableText))).controller.text;
+String texteDuChamp(WidgetTester tester, String champ) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byKey(Key(champ)),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
 
 /// Touche le champ puis la suggestion [adresse] (liste juste sous les champs).
 Future<void> choisir(WidgetTester tester, String champ, String adresse) async {
@@ -77,7 +102,11 @@ Future<void> choisir(WidgetTester tester, String champ, String adresse) async {
 }
 
 /// Comme [choisir], mais sans `pumpAndSettle` : utile quand un indicateur de calcul tourne.
-Future<void> choisirPendantCalcul(WidgetTester tester, String champ, String adresse) async {
+Future<void> choisirPendantCalcul(
+  WidgetTester tester,
+  String champ,
+  String adresse,
+) async {
   const anim = Duration(milliseconds: 500);
   final suggestion = find.byKey(Key('suggestion-$adresse'));
   await tester.tap(find.byKey(Key(champ)));
@@ -92,7 +121,12 @@ Future<void> choisirPendantCalcul(WidgetTester tester, String champ, String adre
 
 Future<void> toucher(WidgetTester tester, Finder f) async {
   // La fiche est une liste paresseuse : défiler jusqu'à l'élément s'il n'est pas encore construit.
-  final fiche = find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.byType(Scrollable)).first;
+  final fiche = find
+      .descendant(
+        of: find.byType(DraggableScrollableSheet),
+        matching: find.byType(Scrollable),
+      )
+      .first;
   await tester.scrollUntilVisible(f, 100, scrollable: fiche);
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
@@ -101,7 +135,9 @@ Future<void> toucher(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  testWidgets('Mode « Chercher » par défaut, sans prix ni places', (tester) async {
+  testWidgets('Mode « Chercher » par défaut, sans prix ni places', (
+    tester,
+  ) async {
     await monterAccueil(tester);
 
     expect(find.text('Où allez-vous ?'), findsOneWidget);
@@ -117,19 +153,24 @@ void main() {
     expect(find.text('Choisissez un départ et une arrivée.'), findsOneWidget);
   });
 
-  testWidgets('Choisir départ et arrivée puis chercher ouvre « Pour mon trajet »', (tester) async {
-    await monterAccueil(tester);
+  testWidgets(
+    'Choisir départ et arrivée puis chercher ouvre « Pour mon trajet »',
+    (tester) async {
+      await monterAccueil(tester);
 
-    await choisir(tester, 'champ-depart', 'Ariana Centre');
-    await choisir(tester, 'champ-arrivee', "SUP'COM, Ariana");
-    expect(texteDuChamp(tester, 'champ-depart'), 'Ariana Centre');
+      await choisir(tester, 'champ-depart', 'Ariana Centre');
+      await choisir(tester, 'champ-arrivee', "SUP'COM, Ariana");
+      expect(texteDuChamp(tester, 'champ-depart'), 'Ariana Centre');
 
-    await toucher(tester, find.text('Chercher un trajet'));
+      await toucher(tester, find.text('Chercher un trajet'));
 
-    expect(find.text('Offres monTrajet'), findsOneWidget);
-  });
+      expect(find.text('Offres monTrajet'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Chercher / Publier est partagé avec la barre du bas', (tester) async {
+  testWidgets('Chercher / Publier est partagé avec la barre du bas', (
+    tester,
+  ) async {
     final mode = ValueNotifier(ModeAccueil.chercher);
     await monterAccueil(tester, mode: mode);
 
@@ -142,7 +183,9 @@ void main() {
     expect(mode.value, ModeAccueil.chercher);
   });
 
-  testWidgets("L'Accueil suit le mode partagé (ex. retour sur l'onglet)", (tester) async {
+  testWidgets("L'Accueil suit le mode partagé (ex. retour sur l'onglet)", (
+    tester,
+  ) async {
     final mode = ValueNotifier(ModeAccueil.publier);
     await monterAccueil(tester, mode: mode);
     expect(find.text('Proposez un trajet'), findsOneWidget);
@@ -159,7 +202,9 @@ void main() {
     expect(find.byIcon(Icons.swap_vert), findsNothing);
   });
 
-  testWidgets('Mode « Publier » : places réglables et publication simulée', (tester) async {
+  testWidgets('Mode « Publier » : places réglables et publication simulée', (
+    tester,
+  ) async {
     await monterAccueil(tester);
 
     await tester.tap(find.text('Publier'));
@@ -191,7 +236,9 @@ void main() {
   });
 
   group('Saisie des lieux (sans fenêtre)', () {
-    testWidgets('Toucher un champ : pas de fenêtre, on écrit directement', (tester) async {
+    testWidgets('Toucher un champ : pas de fenêtre, on écrit directement', (
+      tester,
+    ) async {
       await monterAccueil(tester);
 
       await tester.tap(find.byKey(const Key('champ-depart')));
@@ -204,46 +251,69 @@ void main() {
       expect(texteDuChamp(tester, 'champ-depart'), 'El');
     });
 
-    testWidgets('Les suggestions se filtrent pendant la frappe', (tester) async {
+    testWidgets('Les suggestions se filtrent pendant la frappe', (
+      tester,
+    ) async {
       await monterAccueil(tester);
 
       await tester.tap(find.byKey(const Key('champ-arrivee')));
       await tester.enterText(find.byKey(const Key('champ-arrivee')), 'lac');
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('suggestion-Les Berges du Lac 2')), findsOneWidget);
+      expect(
+        find.byKey(const Key('suggestion-Les Berges du Lac 2')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('suggestion-La Marsa')), findsNothing);
     });
 
-    testWidgets('Résultats OpenStreetMap proposés après la frappe', (tester) async {
+    testWidgets('Résultats OpenStreetMap proposés après la frappe', (
+      tester,
+    ) async {
       final demandes = <String>[];
-      await monterAccueil(tester, recherche: (texte) async {
-        demandes.add(texte);
-        return [lieuCarte];
-      });
+      await monterAccueil(
+        tester,
+        recherche: (texte) async {
+          demandes.add(texte);
+          return [lieuCarte];
+        },
+      );
 
       await tester.tap(find.byKey(const Key('champ-depart')));
-      await tester.enterText(find.byKey(const Key('champ-depart')), 'marseille');
-      await tester.pump(const Duration(milliseconds: 600)); // attente de fin de frappe
+      await tester.enterText(
+        find.byKey(const Key('champ-depart')),
+        'marseille',
+      );
+      await tester.pump(
+        const Duration(milliseconds: 600),
+      ); // attente de fin de frappe
       await tester.pumpAndSettle();
 
       expect(demandes, ['marseille']);
-      await toucher(tester, find.byKey(const Key('suggestion-Rue de Marseille, Tunis')));
+      await toucher(
+        tester,
+        find.byKey(const Key('suggestion-Rue de Marseille, Tunis')),
+      );
       expect(texteDuChamp(tester, 'champ-depart'), 'Rue de Marseille, Tunis');
     });
 
-    testWidgets("Aucun lieu trouvé : message qui invite à utiliser l'icône carte", (tester) async {
-      await monterAccueil(tester);
+    testWidgets(
+      "Aucun lieu trouvé : message qui invite à utiliser l'icône carte",
+      (tester) async {
+        await monterAccueil(tester);
 
-      await tester.tap(find.byKey(const Key('champ-depart')));
-      await tester.enterText(find.byKey(const Key('champ-depart')), 'zzzz');
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('champ-depart')));
+        await tester.enterText(find.byKey(const Key('champ-depart')), 'zzzz');
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Aucun lieu trouvé'), findsOneWidget);
-    });
+        expect(find.textContaining('Aucun lieu trouvé'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Valider au clavier choisit la première suggestion', (tester) async {
+    testWidgets('Valider au clavier choisit la première suggestion', (
+      tester,
+    ) async {
       await monterAccueil(tester);
 
       await tester.tap(find.byKey(const Key('champ-depart')));
@@ -255,17 +325,25 @@ void main() {
       expect(texteDuChamp(tester, 'champ-depart'), 'La Marsa');
     });
 
-    testWidgets("Après le départ, l'arrivée est prête à être écrite", (tester) async {
+    testWidgets("Après le départ, l'arrivée est prête à être écrite", (
+      tester,
+    ) async {
       await monterAccueil(tester);
 
       await choisir(tester, 'champ-depart', 'El Manar');
 
       final arrivee = tester.widget<EditableText>(
-          find.descendant(of: find.byKey(const Key('champ-arrivee')), matching: find.byType(EditableText)));
+        find.descendant(
+          of: find.byKey(const Key('champ-arrivee')),
+          matching: find.byType(EditableText),
+        ),
+      );
       expect(arrivee.focusNode.hasFocus, isTrue);
     });
 
-    testWidgets('Icône carte visible seulement à droite du champ actif', (tester) async {
+    testWidgets('Icône carte visible seulement à droite du champ actif', (
+      tester,
+    ) async {
       await monterAccueil(tester);
       expect(find.byTooltip('Choisir sur la carte'), findsNothing);
 
@@ -273,63 +351,92 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.descendant(of: find.byKey(const Key('champ-arrivee')), matching: find.byTooltip('Choisir sur la carte')),
+        find.descendant(
+          of: find.byKey(const Key('champ-arrivee')),
+          matching: find.byTooltip('Choisir sur la carte'),
+        ),
         findsOneWidget,
       );
       expect(find.byTooltip('Choisir sur la carte'), findsOneWidget);
     });
 
-    testWidgets("L'icône carte ouvre la carte de l'arrivée et remplit le champ", (tester) async {
-      await monterAccueil(tester);
+    testWidgets(
+      "L'icône carte ouvre la carte de l'arrivée et remplit le champ",
+      (tester) async {
+        await monterAccueil(tester);
 
-      await tester.tap(find.byKey(const Key('champ-arrivee')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Choisir sur la carte'));
-      await tester.pumpAndSettle();
-      expect(find.text('Fausse carte arrivee'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('champ-arrivee')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Choisir sur la carte'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fausse carte arrivee'), findsOneWidget);
 
-      await tester.tap(find.text('Fausse carte arrivee'));
-      await tester.pumpAndSettle();
-      expect(texteDuChamp(tester, 'champ-arrivee'), 'Rue de Marseille, Tunis');
-    });
+        await tester.tap(find.text('Fausse carte arrivee'));
+        await tester.pumpAndSettle();
+        expect(
+          texteDuChamp(tester, 'champ-arrivee'),
+          'Rue de Marseille, Tunis',
+        );
+      },
+    );
 
-    testWidgets('Le × vide le champ (curseur gardé) ; il est assez grand pour le doigt', (tester) async {
-      await monterAccueil(tester);
-      await choisir(tester, 'champ-depart', 'El Manar');
+    testWidgets(
+      'Le × vide le champ (curseur gardé) ; il est assez grand pour le doigt',
+      (tester) async {
+        await monterAccueil(tester);
+        await choisir(tester, 'champ-depart', 'El Manar');
 
-      await tester.tap(find.byKey(const Key('champ-depart')));
-      await tester.pumpAndSettle();
-      final effacer = find.byTooltip('Effacer');
-      expect(tester.getSize(effacer).width, greaterThanOrEqualTo(48));
-      expect(tester.getSize(effacer).height, greaterThanOrEqualTo(48));
+        await tester.tap(find.byKey(const Key('champ-depart')));
+        await tester.pumpAndSettle();
+        final effacer = find.byTooltip('Effacer');
+        expect(tester.getSize(effacer).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(effacer).height, greaterThanOrEqualTo(48));
 
-      await tester.tap(effacer);
-      await tester.pumpAndSettle();
+        await tester.tap(effacer);
+        await tester.pumpAndSettle();
 
-      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
-      expect(find.byTooltip('Effacer'), findsNothing);
-      expect(find.byKey(const Key('suggestion-La Marsa')), findsOneWidget); // on peut écrire un autre lieu
-    });
+        expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+        expect(find.byTooltip('Effacer'), findsNothing);
+        expect(
+          find.byKey(const Key('suggestion-La Marsa')),
+          findsOneWidget,
+        ); // on peut écrire un autre lieu
+      },
+    );
 
-    testWidgets('Après le ×, sortir du champ le laisse vide : le lieu est vraiment supprimé', (tester) async {
-      await monterAccueil(tester, itineraire: (_, _) async => itineraireTest);
-      await choisir(tester, 'champ-depart', 'El Manar');
-      await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
-      expect(find.byKey(const Key('resume-itineraire')), findsOneWidget);
+    testWidgets(
+      'Après le ×, sortir du champ le laisse vide : le lieu est vraiment supprimé',
+      (tester) async {
+        await monterAccueil(tester, itineraire: (_, _) async => itineraireTest);
+        await choisir(tester, 'champ-depart', 'El Manar');
+        await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+        expect(find.byKey(const Key('resume-itineraire')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('champ-depart')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Effacer'));
-      await tester.pumpAndSettle();
-      await toucher(tester, find.text('Chercher un trajet')); // toucher ailleurs ferme la saisie
+        await tester.tap(find.byKey(const Key('champ-depart')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Effacer'));
+        await tester.pumpAndSettle();
+        await toucher(
+          tester,
+          find.text('Chercher un trajet'),
+        ); // toucher ailleurs ferme la saisie
 
-      expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
-      expect(texteDuChamp(tester, 'champ-arrivee'), 'Les Berges du Lac 2');
-      expect(find.byKey(const Key('resume-itineraire')), findsNothing); // plus de trajet sur la carte
-      expect(find.text('Choisissez un départ et une arrivée.'), findsOneWidget);
-    });
+        expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
+        expect(texteDuChamp(tester, 'champ-arrivee'), 'Les Berges du Lac 2');
+        expect(
+          find.byKey(const Key('resume-itineraire')),
+          findsNothing,
+        ); // plus de trajet sur la carte
+        expect(
+          find.text('Choisissez un départ et une arrivée.'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('Vider le champ à la main puis sortir supprime aussi le lieu', (tester) async {
+    testWidgets('Vider le champ à la main puis sortir supprime aussi le lieu', (
+      tester,
+    ) async {
       await monterAccueil(tester);
       await choisir(tester, 'champ-depart', 'El Manar');
 
@@ -341,14 +448,19 @@ void main() {
       expect(texteDuChamp(tester, 'champ-depart'), isEmpty);
     });
 
-    testWidgets('Quitter le champ sans choisir remet le lieu déjà choisi', (tester) async {
+    testWidgets('Quitter le champ sans choisir remet le lieu déjà choisi', (
+      tester,
+    ) async {
       await monterAccueil(tester);
       await choisir(tester, 'champ-depart', 'El Manar');
 
       await tester.tap(find.byKey(const Key('champ-depart')));
       await tester.enterText(find.byKey(const Key('champ-depart')), 'xyz');
       await tester.pumpAndSettle();
-      await toucher(tester, find.text('Chercher un trajet')); // toucher ailleurs ferme la saisie
+      await toucher(
+        tester,
+        find.text('Chercher un trajet'),
+      ); // toucher ailleurs ferme la saisie
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
 
@@ -358,39 +470,57 @@ void main() {
   });
 
   group('Itinéraire réel', () {
-    testWidgets('Pas de calcul tant que départ et arrivée ne sont pas choisis', (tester) async {
-      var appels = 0;
-      await monterAccueil(tester, itineraire: (_, _) async {
-        appels++;
-        return itineraireTest;
-      });
+    testWidgets(
+      'Pas de calcul tant que départ et arrivée ne sont pas choisis',
+      (tester) async {
+        var appels = 0;
+        await monterAccueil(
+          tester,
+          itineraire: (_, _) async {
+            appels++;
+            return itineraireTest;
+          },
+        );
 
-      await choisir(tester, 'champ-depart', 'El Manar');
+        await choisir(tester, 'champ-depart', 'El Manar');
 
-      expect(appels, 0);
-      expect(find.byKey(const Key('resume-itineraire')), findsNothing);
-    });
+        expect(appels, 0);
+        expect(find.byKey(const Key('resume-itineraire')), findsNothing);
+      },
+    );
 
-    testWidgets('Départ + arrivée : calcule la route et affiche distance et durée', (tester) async {
-      final demandes = <(String, String)>[];
-      await monterAccueil(tester, itineraire: (d, a) async {
-        demandes.add((d.adresse, a.adresse));
-        return itineraireTest;
-      });
+    testWidgets(
+      'Départ + arrivée : calcule la route et affiche distance et durée',
+      (tester) async {
+        final demandes = <(String, String)>[];
+        await monterAccueil(
+          tester,
+          itineraire: (d, a) async {
+            demandes.add((d.adresse, a.adresse));
+            return itineraireTest;
+          },
+        );
 
-      await choisir(tester, 'champ-depart', 'El Manar');
-      await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+        await choisir(tester, 'champ-depart', 'El Manar');
+        await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
 
-      expect(demandes, [('El Manar', 'Les Berges du Lac 2')]);
-      expect(find.text('12,4 km · 18 min'), findsOneWidget);
-    });
+        expect(demandes, [('El Manar', 'Les Berges du Lac 2')]);
+        expect(find.text('12,4 km · 18 min'), findsOneWidget);
+      },
+    );
 
-    testWidgets("Affiche « Calcul de l'itinéraire… » pendant le calcul", (tester) async {
+    testWidgets("Affiche « Calcul de l'itinéraire… » pendant le calcul", (
+      tester,
+    ) async {
       final reponse = Completer<Itineraire?>();
       await monterAccueil(tester, itineraire: (_, _) => reponse.future);
 
       await choisir(tester, 'champ-depart', 'El Manar');
-      await choisirPendantCalcul(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+      await choisirPendantCalcul(
+        tester,
+        'champ-arrivee',
+        'Les Berges du Lac 2',
+      );
       expect(find.text("Calcul de l'itinéraire…"), findsOneWidget);
 
       reponse.complete(itineraireTest);
@@ -398,23 +528,46 @@ void main() {
       expect(find.text('12,4 km · 18 min'), findsOneWidget);
     });
 
-    testWidgets("Route introuvable : message clair (tracé à vol d'oiseau)", (tester) async {
+    testWidgets("Route introuvable : message clair (tracé à vol d'oiseau)", (
+      tester,
+    ) async {
       await monterAccueil(tester, itineraire: (_, _) async => null);
 
       await choisir(tester, 'champ-depart', 'El Manar');
       await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
 
-      expect(find.textContaining('Itinéraire routier indisponible'), findsOneWidget);
+      expect(
+        find.textContaining('Itinéraire routier indisponible'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets("Une ancienne réponse lente n'écrase pas la nouvelle route", (tester) async {
+    testWidgets("Une ancienne réponse lente n'écrase pas la nouvelle route", (
+      tester,
+    ) async {
       final lente = Completer<Itineraire?>();
-      const rapide = Itineraire(points: [LatLng(0, 0), LatLng(1, 1)], distanceMetres: 850, dureeSecondes: 120);
-      await monterAccueil(tester, itineraire: (d, _) => d.adresse == 'El Manar' ? lente.future : Future.value(rapide));
+      const rapide = Itineraire(
+        points: [LatLng(0, 0), LatLng(1, 1)],
+        distanceMetres: 850,
+        dureeSecondes: 120,
+      );
+      await monterAccueil(
+        tester,
+        itineraire: (d, _) =>
+            d.adresse == 'El Manar' ? lente.future : Future.value(rapide),
+      );
 
       await choisir(tester, 'champ-depart', 'El Manar');
-      await choisirPendantCalcul(tester, 'champ-arrivee', 'Les Berges du Lac 2'); // demande lente
-      await choisirPendantCalcul(tester, 'champ-depart', 'La Marsa'); // nouvelle demande, rapide
+      await choisirPendantCalcul(
+        tester,
+        'champ-arrivee',
+        'Les Berges du Lac 2',
+      ); // demande lente
+      await choisirPendantCalcul(
+        tester,
+        'champ-depart',
+        'La Marsa',
+      ); // nouvelle demande, rapide
       await tester.pumpAndSettle();
       expect(find.text('850 m · 2 min'), findsOneWidget);
 
@@ -425,64 +578,290 @@ void main() {
     });
   });
 
-  testWidgets('Verre liquide : la fiche est en verre flouté au-dessus de la carte', (tester) async {
+  testWidgets(
+    'Publier : le bloc des places est un peu plus large que le prix',
+    (tester) async {
+      await monterAccueil(tester);
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+
+      final places = tester.getSize(find.byKey(const Key('bloc-places'))).width;
+      final prix = tester.getSize(find.byKey(const Key('champ-prix'))).width;
+      expect(places, greaterThan(prix));
+      expect(
+        places / (places + prix),
+        closeTo(flexPlaces / (flexPlaces + flexPrix), 0.01),
+      );
+    },
+  );
+
+  testWidgets('Petit logo CarGo en haut, centré, sans fond', (tester) async {
     await monterAccueil(tester);
 
-    final fiche = find.ancestor(
-      of: find.text('Où allez-vous ?'),
-      matching: find.byWidgetPredicate((w) => w is VerreLiquide && w.flou > 0),
+    final logo = find.byKey(const Key('logo-accueil'));
+    expect(logo, findsOneWidget);
+    final rect = tester.getRect(logo);
+    expect(rect.top, lessThan(60));
+    expect(rect.height, lessThanOrEqualTo(tailleLogoAccueil * 1.5));
+    expect(
+      rect.center.dx,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+        1,
+      ),
     );
-    expect(fiche, findsOneWidget);
-    expect(find.descendant(of: fiche, matching: find.byType(BackdropFilter)), findsOneWidget);
+    // Sans fond : aucun verre ni boîte colorée autour du logo.
+    expect(
+      find.ancestor(of: logo, matching: find.byType(VerreLiquide)),
+      findsNothing,
+    );
   });
 
-  group('Verre liquide (maquette)', () {
-    Finder verre(bool Function(VerreLiquide v) test) => find.byWidgetPredicate((w) => w is VerreLiquide && test(w));
+  testWidgets('Départ marqué 🚩 et Arrivée marquée 🏁', (tester) async {
+    await monterAccueil(tester);
 
-    testWidgets('La fiche flotte : 4 coins arrondis et une marge autour', (tester) async {
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('champ-depart')),
+        matching: find.text(symboleDepart),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('champ-arrivee')),
+        matching: find.text(symboleArrivee),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  group('Hauteur de la fiche', () {
+    /// Haut de la fiche à l'écran (le bloc de verre flouté qu'elle contient).
+    double hautFiche(WidgetTester tester) => tester
+        .getRect(
+          find
+              .descendant(
+                of: find.byType(DraggableScrollableSheet),
+                matching: find.byWidgetPredicate(
+                  (w) => w is VerreLiquide && w.flou > 0,
+                ),
+              )
+              .first,
+        )
+        .top;
+
+    Rect cadreFiche(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(DraggableScrollableSheet),
+            matching: find.byWidgetPredicate(
+              (w) => w is VerreLiquide && w.flou > 0,
+            ),
+          )
+          .first,
+    );
+
+    testWidgets(
+      'Publier : la fiche s’ouvre un peu plus et montre tout sans défiler',
+      (tester) async {
+        await monterAccueil(tester);
+        final reposChercher = hautFiche(tester);
+
+        await tester.tap(find.text('Publier'));
+        await tester.pumpAndSettle();
+
+        expect(hautFiche(tester), lessThan(reposChercher - 50));
+        // Le bouton « Publier le trajet » est entièrement dans la fiche, sans défiler.
+        final bouton = tester.getRect(find.text('Publier le trajet'));
+        expect(bouton.bottom, lessThanOrEqualTo(cadreFiche(tester).bottom));
+        final liste = tester.widget<ListView>(
+          find.descendant(
+            of: find.byType(DraggableScrollableSheet),
+            matching: find.byType(ListView),
+          ),
+        );
+        expect(liste.controller!.offset, 0);
+      },
+    );
+
+    testWidgets('Publier : toujours bloquée à sa hauteur quand on la tire', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      final repos = hautFiche(tester);
+
+      await tester.drag(find.text('Proposez un trajet'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+
+      expect(hautFiche(tester), closeTo(repos, 1));
+    });
+
+    testWidgets('Revenir à Chercher : la fiche reprend sa hauteur', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+      final reposChercher = hautFiche(tester);
+
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chercher'));
+      await tester.pumpAndSettle();
+
+      expect(hautFiche(tester), closeTo(reposChercher, 1));
+    });
+
+    testWidgets('Tirée vers le haut, elle ne dépasse pas sa hauteur de repos', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+      final repos = hautFiche(tester);
+
+      await tester.drag(find.text('Où allez-vous ?'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+
+      expect(hautFiche(tester), closeTo(repos, 1));
+    });
+
+    testWidgets(
+      "Se déplie pendant la saisie d'un lieu, puis revient au repos",
+      (tester) async {
+        await monterAccueil(tester);
+        final repos = hautFiche(tester);
+
+        await tester.tap(find.byKey(const Key('champ-depart')));
+        await tester.pumpAndSettle();
+        expect(hautFiche(tester), lessThan(repos - 100));
+
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(hautFiche(tester), closeTo(repos, 1));
+
+        // Revenue au repos, elle est de nouveau bloquée à cette hauteur.
+        await tester.drag(find.text('Où allez-vous ?'), const Offset(0, -500));
+        await tester.pumpAndSettle();
+        expect(hautFiche(tester), closeTo(repos, 1));
+      },
+    );
+  });
+
+  testWidgets(
+    'Verre liquide : la fiche est en verre flouté au-dessus de la carte',
+    (tester) async {
       await monterAccueil(tester);
 
-      final fiche = find.ancestor(of: find.text('Où allez-vous ?'), matching: verre((v) => v.flou > 0));
+      final fiche = find.ancestor(
+        of: find.text('Où allez-vous ?'),
+        matching: find.byWidgetPredicate(
+          (w) => w is VerreLiquide && w.flou > 0,
+        ),
+      );
+      expect(fiche, findsOneWidget);
+      expect(
+        find.descendant(of: fiche, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
+    },
+  );
+
+  group('Verre liquide (maquette)', () {
+    Finder verre(bool Function(VerreLiquide v) test) =>
+        find.byWidgetPredicate((w) => w is VerreLiquide && test(w));
+
+    testWidgets('La fiche flotte : 4 coins arrondis et une marge autour', (
+      tester,
+    ) async {
+      await monterAccueil(tester);
+
+      final fiche = find.ancestor(
+        of: find.text('Où allez-vous ?'),
+        matching: verre((v) => v.flou > 0),
+      );
       final v = tester.widget<VerreLiquide>(fiche);
       expect(v.borderRadius.bottomLeft.x, greaterThan(0));
       expect(v.borderRadius.topRight.x, greaterThan(0));
       expect(tester.getRect(fiche).left, greaterThan(0));
     });
 
-    testWidgets('Chercher / Publier : capsule de verre clair sous le choix, sans icônes', (tester) async {
-      await monterAccueil(tester);
+    testWidgets(
+      'Chercher / Publier : capsule de verre clair sous le choix, sans icônes',
+      (tester) async {
+        await monterAccueil(tester);
 
-      final capsule = find.byKey(const Key('capsule-mode'));
-      expect(find.descendant(of: capsule, matching: verre((v) => v.teinte == TeinteVerre.clair)), findsOneWidget);
-      expect(tester.getCenter(capsule).dx, closeTo(tester.getCenter(find.text('Chercher')).dx, 2));
-      expect(find.byIcon(Icons.add_road), findsNothing);
+        final capsule = find.byKey(const Key('capsule-mode'));
+        expect(
+          find.descendant(
+            of: capsule,
+            matching: verre((v) => v.teinte == TeinteVerre.clair),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.getCenter(capsule).dx,
+          closeTo(tester.getCenter(find.text('Chercher')).dx, 2),
+        );
+        expect(find.byIcon(Icons.add_road), findsNothing);
 
-      await tester.tap(find.text('Publier'));
-      await tester.pumpAndSettle();
-      expect(tester.getCenter(capsule).dx, closeTo(tester.getCenter(find.text('Publier')).dx, 2));
-    });
+        await tester.tap(find.text('Publier'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getCenter(capsule).dx,
+          closeTo(tester.getCenter(find.text('Publier')).dx, 2),
+        );
+      },
+    );
 
-    testWidgets('Départ et Arrivée dans un seul bloc, étiquettes en majuscules', (tester) async {
-      await monterAccueil(tester);
+    testWidgets(
+      'Départ et Arrivée dans un seul bloc, étiquettes en majuscules',
+      (tester) async {
+        await monterAccueil(tester);
 
-      final bloc = find.byKey(const Key('bloc-lieux'));
-      expect(find.descendant(of: bloc, matching: find.byKey(const Key('champ-depart'))), findsOneWidget);
-      expect(find.descendant(of: bloc, matching: find.byKey(const Key('champ-arrivee'))), findsOneWidget);
-      expect(find.text('DÉPART'), findsOneWidget);
-      expect(find.text('ARRIVÉE'), findsOneWidget);
-    });
+        final bloc = find.byKey(const Key('bloc-lieux'));
+        expect(
+          find.descendant(
+            of: bloc,
+            matching: find.byKey(const Key('champ-depart')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: bloc,
+            matching: find.byKey(const Key('champ-arrivee')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('DÉPART'), findsOneWidget);
+        expect(find.text('ARRIVÉE'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Carte sous la barre du bas : la fiche reste au-dessus de la barre', (tester) async {
-      // La barre du bas (verre) est par-dessus la carte : le Scaffold la signale en marge basse.
-      tester.view.padding = const FakeViewPadding(bottom: 300); // 100 px logiques
-      addTearDown(tester.view.resetPadding);
-      await monterAccueil(tester);
+    testWidgets(
+      'Carte sous la barre du bas : la fiche reste au-dessus de la barre',
+      (tester) async {
+        // La barre du bas (verre) est par-dessus la carte : le Scaffold la signale en marge basse.
+        tester.view.padding = const FakeViewPadding(
+          bottom: 300,
+        ); // 100 px logiques
+        addTearDown(tester.view.resetPadding);
+        await monterAccueil(tester);
 
-      final fiche = find.ancestor(of: find.text('Où allez-vous ?'), matching: verre((v) => v.flou > 0));
-      expect(tester.getRect(fiche).bottom, lessThanOrEqualTo(800 - 100 - 12 + 0.5));
-    });
+        final fiche = find.ancestor(
+          of: find.text('Où allez-vous ?'),
+          matching: verre((v) => v.flou > 0),
+        );
+        expect(
+          tester.getRect(fiche).bottom,
+          lessThanOrEqualTo(800 - 100 - 12 + 0.5),
+        );
+      },
+    );
 
-    testWidgets('Crédit de la carte en haut à droite, au-dessus de la carte', (tester) async {
+    testWidgets('Crédit de la carte en haut à droite, au-dessus de la carte', (
+      tester,
+    ) async {
       await monterAccueil(tester);
 
       final credit = find.byType(CreditCarte);
@@ -495,7 +874,10 @@ void main() {
       await monterAccueil(tester);
 
       expect(
-        find.ancestor(of: find.text('Chercher un trajet'), matching: verre((v) => v.teinte == TeinteVerre.vert)),
+        find.ancestor(
+          of: find.text('Chercher un trajet'),
+          matching: verre((v) => v.teinte == TeinteVerre.vert),
+        ),
         findsOneWidget,
       );
     });

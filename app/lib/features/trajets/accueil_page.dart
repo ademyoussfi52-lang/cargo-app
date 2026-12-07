@@ -17,6 +17,7 @@ import '../../models/lieu.dart';
 import '../profil/garde_verification.dart';
 import 'credit_carte.dart';
 import 'itineraire.dart';
+import 'logo_accueil.dart';
 import 'mode_app.dart';
 import 'recherche_lieu.dart';
 import '../../core/widgets/cargo_widgets.dart';
@@ -25,6 +26,19 @@ import '../../core/widgets/verre_liquide.dart';
 export 'mode_app.dart' show ModeAccueil, modeApp;
 
 const _centreTunis = LatLng(36.8400, 10.2000);
+
+/// Hauteur en plus de la fiche en mode Publier : la ligne « places | prix » (56)
+/// + l'espace au-dessus (10) + l'étiquette « Prix / place » qui dépasse du champ.
+const supplementPublier = 76.0;
+
+/// Partage de la ligne « places | prix » en mode Publier : places un peu plus larges.
+const flexPlaces = 11, flexPrix = 9;
+
+/// Taille du logo CarGo en haut de l'Accueil (petit).
+const tailleLogoAccueil = 22.0;
+
+/// Symboles des champs Départ / Arrivée (au repos).
+const symboleDepart = '🚩', symboleArrivee = '🏁';
 
 // Hauteurs de la fiche (fraction de l'écran) : repos, et dépliée pendant la saisie d'un lieu.
 const _ficheRepos = 0.58, _ficheSaisie = 0.92;
@@ -62,6 +76,18 @@ class AccueilPage extends StatefulWidget {
 class _AccueilPageState extends State<AccueilPage> {
   final _carte = MapController();
   final _fiche = DraggableScrollableController();
+
+  /// Fiche dépliée pour la saisie d'un lieu (place pour les suggestions).
+  bool _ficheDepliee = false;
+
+  /// Limite gardée pendant une descente animée (sinon la fiche sauterait).
+  double? _maxPendantDescente;
+
+  /// Numéro de la dernière animation de la fiche : une plus ancienne ne touche plus à rien.
+  int _animationFiche = 0;
+
+  /// Hauteur disponible pour la fiche (pour convertir des pixels en fraction d'écran).
+  double _hauteurDispo = 0;
   final _prix = TextEditingController(text: '5');
   final _texteDepart = TextEditingController();
   final _texteArrivee = TextEditingController();
@@ -113,7 +139,8 @@ class _AccueilPageState extends State<AccueilPage> {
     }
   }
 
-  void _modeChange() => setState(() {});
+  /// Chercher ↔ Publier : le contenu change, la fiche prend la hauteur du nouveau mode.
+  void _modeChange() => _ajusterFiche(() {});
 
   @override
   void dispose() {
@@ -131,7 +158,8 @@ class _AccueilPageState extends State<AccueilPage> {
   // ---------------------------------------------------------------- saisie des lieux
 
   /// Champ en cours de saisie : `true` départ, `false` arrivée, `null` aucun.
-  bool? get _saisie => _focusDepart.hasFocus ? true : (_focusArrivee.hasFocus ? false : null);
+  bool? get _saisie =>
+      _focusDepart.hasFocus ? true : (_focusArrivee.hasFocus ? false : null);
 
   /// Lieux de démo correspondant au texte, puis lieux trouvés sur OpenStreetMap (sans doublons).
   List<Lieu> get _suggestions {
@@ -157,7 +185,7 @@ class _AccueilPageState extends State<AccueilPage> {
       _requete = '';
       _resultats = const [];
     });
-    _deplierFiche(_saisie != null);
+    _ajusterFiche(() => _ficheDepliee = _saisie != null);
   }
 
   void _arreterRecherche() {
@@ -166,16 +194,44 @@ class _AccueilPageState extends State<AccueilPage> {
     _rechercheEnCours = false;
   }
 
-  /// Déplie la fiche pendant la saisie (place pour les suggestions), la replie ensuite.
-  void _deplierFiche(bool saisie) {
-    if (!_fiche.isAttached) return;
-    final taille = _fiche.size;
-    if (saisie ? taille >= _ficheSaisie - 0.01 : taille <= _ficheRepos + 0.01) return;
-    _fiche.animateTo(
-      saisie ? _ficheSaisie : _ficheRepos,
+  /// Hauteur de repos selon le mode : Publier a une ligne de plus (places | prix),
+  /// la fiche s'ouvre donc d'autant pour tout montrer sans défiler.
+  double get _repos {
+    if (_mode != ModeAccueil.publier || _hauteurDispo <= 0) return _ficheRepos;
+    return (_ficheRepos + supplementPublier / _hauteurDispo).clamp(
+      _ficheRepos,
+      _ficheSaisie,
+    );
+  }
+
+  /// Hauteur max : repos (on ne la tire pas plus haut), ou dépliée pendant la saisie.
+  /// Pendant une descente animée, on garde l'ancienne limite pour ne pas sauter.
+  double get _ficheMax =>
+      _maxPendantDescente ?? (_ficheDepliee ? _ficheSaisie : _repos);
+
+  /// Applique [changement] (saisie ouverte/fermée, mode…) puis amène la fiche,
+  /// en douceur, à sa nouvelle hauteur : dépliée pendant la saisie, sinon repos du mode.
+  Future<void> _ajusterFiche(VoidCallback changement) async {
+    final avant = _fiche.isAttached ? _fiche.size : null;
+    setState(() {
+      changement();
+      _maxPendantDescente = null;
+    });
+    final cible = _ficheDepliee ? _ficheSaisie : _repos;
+    if (avant == null || (avant - cible).abs() < 0.005) return;
+    // En descendant, la limite reste à l'ancienne hauteur jusqu'à la fin de l'animation.
+    if (avant > cible) setState(() => _maxPendantDescente = avant);
+    final jeton = ++_animationFiche;
+    await WidgetsBinding.instance.endOfFrame; // la nouvelle limite est en place
+    if (!mounted || jeton != _animationFiche || !_fiche.isAttached) return;
+    await _fiche.animateTo(
+      cible,
       duration: const Duration(milliseconds: 380),
       curve: Curves.easeOutCubic,
     );
+    if (mounted && jeton == _animationFiche && _maxPendantDescente != null) {
+      setState(() => _maxPendantDescente = null);
+    }
   }
 
   /// Texte tapé : suggestions de démo tout de suite, OpenStreetMap après une courte pause.
@@ -235,7 +291,9 @@ class _AccueilPageState extends State<AccueilPage> {
     setState(() => depart ? _depart = lieu : _arrivee = lieu);
     (depart ? _texteDepart : _texteArrivee).text = lieu.adresse;
     // Comme une appli GPS : après le départ, on enchaîne sur l'arrivée si elle manque.
-    final suivant = depart ? (_arrivee == null ? _focusArrivee : null) : (_depart == null ? _focusDepart : null);
+    final suivant = depart
+        ? (_arrivee == null ? _focusArrivee : null)
+        : (_depart == null ? _focusDepart : null);
     if (suivant != null) {
       suivant.requestFocus();
     } else {
@@ -248,7 +306,9 @@ class _AccueilPageState extends State<AccueilPage> {
   /// Icône carte : placer le repère à la main, le nom réel revient dans le champ.
   Future<void> _choisirSurLaCarte({required bool depart}) async {
     _fermerSaisie();
-    final lieu = await context.push<Lieu>(depart ? Routes.carte : '${Routes.carte}?pour=arrivee');
+    final lieu = await context.push<Lieu>(
+      depart ? Routes.carte : '${Routes.carte}?pour=arrivee',
+    );
     if (!mounted || lieu == null) return;
     _choisirLieu(lieu, depart: depart);
   }
@@ -282,12 +342,16 @@ class _AccueilPageState extends State<AccueilPage> {
 
   void _cadrerCarte() {
     if (!widget.afficherCarte) return;
-    final points = _itineraire?.points ?? [_depart, _arrivee].whereType<Lieu>().map(_latLng).toList();
+    final points =
+        _itineraire?.points ??
+        [_depart, _arrivee].whereType<Lieu>().map(_latLng).toList();
     if (points.length >= 2) {
-      _carte.fitCamera(CameraFit.bounds(
-        bounds: LatLngBounds.fromPoints(points),
-        padding: const EdgeInsets.fromLTRB(48, 96, 48, 420),
-      ));
+      _carte.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.fromLTRB(48, 96, 48, 420),
+        ),
+      );
     } else if (points.length == 1) {
       _carte.move(points.first, 14);
     }
@@ -302,9 +366,20 @@ class _AccueilPageState extends State<AccueilPage> {
       lastDate: maintenant.add(const Duration(days: 60)),
     );
     if (!mounted || date == null) return;
-    final heure = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_dateHeure));
+    final heure = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_dateHeure),
+    );
     if (!mounted || heure == null) return;
-    setState(() => _dateHeure = DateTime(date.year, date.month, date.day, heure.hour, heure.minute));
+    setState(
+      () => _dateHeure = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        heure.hour,
+        heure.minute,
+      ),
+    );
   }
 
   bool _lieuxValides() {
@@ -329,7 +404,12 @@ class _AccueilPageState extends State<AccueilPage> {
     // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
     if (!await widget.verifierIdentite(context) || !mounted) return;
     // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...).
-    _message(tr('Trajet publié : {depart} → {arrivee} (démo)', {'depart': _depart!.adresse, 'arrivee': _arrivee!.adresse}));
+    _message(
+      tr('Trajet publié : {depart} → {arrivee} (démo)', {
+        'depart': _depart!.adresse,
+        'arrivee': _arrivee!.adresse,
+      }),
+    );
   }
 
   void _message(String texte) {
@@ -343,37 +423,70 @@ class _AccueilPageState extends State<AccueilPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(children: [
-        Positioned.fill(child: widget.afficherCarte ? _buildCarte() : const ColoredBox(color: CargoColors.surface2)),
-        // Crédit obligatoire de la carte : en haut à droite, jamais caché par la fiche ou la barre.
-        Positioned(
-          top: MediaQuery.paddingOf(context).top + 8,
-          right: 12,
-          child: const CreditCarte(),
-        ),
-        DraggableScrollableSheet(
-          controller: _fiche,
-          initialChildSize: _ficheRepos,
-          minChildSize: 0.25,
-          maxChildSize: _ficheSaisie,
-          // Fiche flottante en verre liquide : la carte reste visible, floutée, derrière.
-          // La carte passe sous la barre du bas : la fiche s'arrête au-dessus (marge basse du Scaffold).
-          builder: (context, scroll) => Padding(
-            padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.paddingOf(context).bottom),
-            child: VerreLiquide(
-              flou: 22,
-              borderRadius: const BorderRadius.all(Radius.circular(34)),
-              child: ListView(
-                controller: scroll,
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-                children: _buildFiche(),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: widget.afficherCarte
+                ? _buildCarte()
+                : const ColoredBox(color: CargoColors.surface2),
+          ),
+          // Logo CarGo en petit, centré en haut, posé sur la carte (sans fond).
+          // IgnorePointer : on peut toujours déplacer la carte en touchant le logo.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 12,
+            left: 0,
+            right: 0,
+            child: const IgnorePointer(
+              child: Center(
+                child: LogoAccueil(
+                  key: Key('logo-accueil'),
+                  taille: tailleLogoAccueil,
+                ),
               ),
             ),
           ),
-        ),
-      ]),
+          // Crédit obligatoire de la carte : en haut à droite, jamais caché par la fiche ou la barre.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            right: 12,
+            child: const CreditCarte(),
+          ),
+          LayoutBuilder(
+            builder: (context, contraintes) {
+              _hauteurDispo = contraintes.maxHeight;
+              return _buildFicheGlissante();
+            },
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _buildFicheGlissante() => DraggableScrollableSheet(
+    controller: _fiche,
+    initialChildSize: _repos,
+    minChildSize: 0.25,
+    maxChildSize: _ficheMax,
+    // Fiche flottante en verre liquide : la carte reste visible, floutée, derrière.
+    // La carte passe sous la barre du bas : la fiche s'arrête au-dessus (marge basse du Scaffold).
+    builder: (context, scroll) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        0,
+        12,
+        12 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: VerreLiquide(
+        flou: 22,
+        borderRadius: const BorderRadius.all(Radius.circular(34)),
+        child: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          children: _buildFiche(),
+        ),
+      ),
+    ),
+  );
 
   Widget _buildCarte() {
     return FlutterMap(
@@ -384,11 +497,14 @@ class _AccueilPageState extends State<AccueilPage> {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'tn.supcom.cargo.cargo',
         ),
-        if (_depart != null && _arrivee != null) PolylineLayer(polylines: [_trace()]),
-        MarkerLayer(markers: [
-          if (_depart != null) _repere(_depart!, CargoColors.go),
-          if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
-        ]),
+        if (_depart != null && _arrivee != null)
+          PolylineLayer(polylines: [_trace()]),
+        MarkerLayer(
+          markers: [
+            if (_depart != null) _repere(_depart!, CargoColors.go),
+            if (_arrivee != null) _repere(_arrivee!, CargoColors.blue),
+          ],
+        ),
       ],
     );
   }
@@ -417,12 +533,12 @@ class _AccueilPageState extends State<AccueilPage> {
   }
 
   Marker _repere(Lieu lieu, Color couleur) => Marker(
-        point: _latLng(lieu),
-        width: 40,
-        height: 40,
-        alignment: Alignment.topCenter,
-        child: Icon(Icons.location_on, color: couleur, size: 40),
-      );
+    point: _latLng(lieu),
+    width: 40,
+    height: 40,
+    alignment: Alignment.topCenter,
+    child: Icon(Icons.location_on, color: couleur, size: 40),
+  );
 
   List<Widget> _buildFiche() {
     final publier = _mode == ModeAccueil.publier;
@@ -431,42 +547,60 @@ class _AccueilPageState extends State<AccueilPage> {
         child: Container(
           width: 40,
           height: 5,
-          decoration: BoxDecoration(color: VerreCouleurs.poignee, borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(
+            color: VerreCouleurs.poignee,
+            borderRadius: BorderRadius.circular(99),
+          ),
         ),
       ),
       const SizedBox(height: 14),
-      Text(publier ? tr('Proposez un trajet') : tr('Où allez-vous ?'), style: CargoTheme.display(22)),
+      Text(
+        publier ? tr('Proposez un trajet') : tr('Où allez-vous ?'),
+        style: CargoTheme.display(22),
+      ),
       const SizedBox(height: 14),
       // La barre du bas suit ce choix (voir mode_app.dart).
       _SelecteurMode(mode: _mode, onChoisir: (m) => _modePartage.value = m),
       const SizedBox(height: 14),
       // Toucher hors de ce bloc (carte, bouton…) ferme la saisie ; les suggestions en font partie.
       TextFieldTapRegion(
-        child: Column(children: [
-          // Départ et Arrivée dans un seul bloc de verre.
-          AnimatedContainer(
-            key: const Key('bloc-lieux'),
-            duration: _animation,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            decoration: BoxDecoration(
-              color: VerreCouleurs.champ,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: _saisie != null ? CargoColors.go : VerreCouleurs.bord, width: _saisie != null ? 1.5 : 1),
+        child: Column(
+          children: [
+            // Départ et Arrivée dans un seul bloc de verre.
+            AnimatedContainer(
+              key: const Key('bloc-lieux'),
+              duration: _animation,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              decoration: BoxDecoration(
+                color: VerreCouleurs.champ,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: _saisie != null ? CargoColors.go : VerreCouleurs.bord,
+                  width: _saisie != null ? 1.5 : 1,
+                ),
+              ),
+              child: Column(
+                children: [
+                  _champ(depart: true),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 38,
+                    color: VerreCouleurs.separateur,
+                  ),
+                  _champ(depart: false),
+                ],
+              ),
             ),
-            child: Column(children: [
-              _champ(depart: true),
-              const Divider(height: 1, thickness: 1, indent: 38, color: VerreCouleurs.separateur),
-              _champ(depart: false),
-            ]),
-          ),
-          _Suggestions(
-            ouvert: _saisie != null,
-            requete: _requete,
-            lieux: _suggestions,
-            rechercheEnCours: _rechercheEnCours,
-            onChoisir: (l) => _choisirLieu(l, depart: _saisie ?? true),
-          ),
-        ]),
+            _Suggestions(
+              ouvert: _saisie != null,
+              requete: _requete,
+              lieux: _suggestions,
+              rechercheEnCours: _rechercheEnCours,
+              onChoisir: (l) => _choisirLieu(l, depart: _saisie ?? true),
+            ),
+          ],
+        ),
       ),
       if (_depart != null && _arrivee != null) ...[
         const SizedBox(height: 10),
@@ -486,27 +620,33 @@ class _AccueilPageState extends State<AccueilPage> {
       ),
       if (publier) ...[
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _buildPlaces()),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              key: const Key('champ-prix'),
-              controller: _prix,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: tr('Prix / place'),
-                labelStyle: const TextStyle(color: CargoColors.text),
-                suffixText: tr('DT'),
-                fillColor: VerreCouleurs.champ,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: VerreCouleurs.bord),
+        Row(
+          children: [
+            // Places un peu plus larges que le prix (55 % / 45 %).
+            Expanded(flex: flexPlaces, child: _buildPlaces()),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: flexPrix,
+              child: TextField(
+                key: const Key('champ-prix'),
+                controller: _prix,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: tr('Prix / place'),
+                  labelStyle: const TextStyle(color: CargoColors.text),
+                  suffixText: tr('DT'),
+                  fillColor: VerreCouleurs.champ,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: VerreCouleurs.bord),
+                  ),
                 ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ],
       const SizedBox(height: 16),
       CargoButton(
@@ -521,6 +661,7 @@ class _AccueilPageState extends State<AccueilPage> {
     return _ChampSaisie(
       key: Key(depart ? 'champ-depart' : 'champ-arrivee'),
       label: depart ? tr('Départ') : tr('Arrivée'),
+      symbole: depart ? symboleDepart : symboleArrivee,
       couleur: depart ? CargoColors.go : CargoColors.blue,
       controller: texte,
       focusNode: depart ? _focusDepart : _focusArrivee,
@@ -536,6 +677,7 @@ class _AccueilPageState extends State<AccueilPage> {
 
   Widget _buildPlaces() {
     return Container(
+      key: const Key('bloc-places'),
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
@@ -543,22 +685,29 @@ class _AccueilPageState extends State<AccueilPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: VerreCouleurs.bord),
       ),
-      child: Row(children: [
-        IconButton(
-          tooltip: tr('Moins de places'),
-          onPressed: _places > 1 ? () => setState(() => _places--) : null,
-          icon: const Icon(Icons.remove),
-        ),
-        Expanded(
-          child: Text(_places > 1 ? tr('{n} places', {'n': _places}) : tr('{n} place', {'n': _places}),
-              key: const Key('nb-places'), textAlign: TextAlign.center),
-        ),
-        IconButton(
-          tooltip: tr('Plus de places'),
-          onPressed: _places < 8 ? () => setState(() => _places++) : null,
-          icon: const Icon(Icons.add),
-        ),
-      ]),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: tr('Moins de places'),
+            onPressed: _places > 1 ? () => setState(() => _places--) : null,
+            icon: const Icon(Icons.remove),
+          ),
+          Expanded(
+            child: Text(
+              _places > 1
+                  ? tr('{n} places', {'n': _places})
+                  : tr('{n} place', {'n': _places}),
+              key: const Key('nb-places'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          IconButton(
+            tooltip: tr('Plus de places'),
+            onPressed: _places < 8 ? () => setState(() => _places++) : null,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -569,12 +718,13 @@ String _formatDateHeure(DateTime d) {
   String deux(int n) => n.toString().padLeft(2, '0');
   final auj = DateTime.now();
   final demain = auj.add(const Duration(days: 1));
-  bool memeJour(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
+  bool memeJour(DateTime a) =>
+      a.year == d.year && a.month == d.month && a.day == d.day;
   final jour = memeJour(auj)
       ? tr("Aujourd'hui")
       : memeJour(demain)
-          ? tr('Demain')
-          : '${deux(d.day)}/${deux(d.month)}';
+      ? tr('Demain')
+      : '${deux(d.day)}/${deux(d.month)}';
   return '$jour · ${deux(d.hour)}:${deux(d.minute)}';
 }
 
@@ -594,59 +744,74 @@ class _SelecteurMode extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: VerreCouleurs.bord),
       ),
-      child: Stack(children: [
-        AnimatedAlign(
-          duration: _animation,
-          curve: Curves.easeOutCubic,
-          alignment: mode == ModeAccueil.publier ? Alignment.centerRight : Alignment.centerLeft,
-          child: const FractionallySizedBox(
-            widthFactor: 0.5,
-            heightFactor: 1,
-            child: SizedBox.expand(
-              key: Key('capsule-mode'),
-              child: VerreLiquide(
-                teinte: TeinteVerre.clair,
-                borderRadius: BorderRadius.all(Radius.circular(99)),
-                child: SizedBox.expand(),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: _animation,
+            curve: Curves.easeOutCubic,
+            alignment: mode == ModeAccueil.publier
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: const FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: SizedBox.expand(
+                key: Key('capsule-mode'),
+                child: VerreLiquide(
+                  teinte: TeinteVerre.clair,
+                  borderRadius: BorderRadius.all(Radius.circular(99)),
+                  child: SizedBox.expand(),
+                ),
               ),
             ),
           ),
-        ),
-        Material(
-          type: MaterialType.transparency,
-          child: Row(children: [
-            for (final (m, texte) in [(ModeAccueil.chercher, tr('Chercher')), (ModeAccueil.publier, tr('Publier'))])
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: m == mode,
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => onChoisir(m),
-                    child: Center(
-                      child: AnimatedDefaultTextStyle(
-                        duration: _animation,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: m == mode ? FontWeight.w600 : FontWeight.w500,
-                          color: CargoColors.text,
+          Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                for (final (m, texte) in [
+                  (ModeAccueil.chercher, tr('Chercher')),
+                  (ModeAccueil.publier, tr('Publier')),
+                ])
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: m == mode,
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: () => onChoisir(m),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: _animation,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: m == mode
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: CargoColors.text,
+                            ),
+                            child: Text(texte),
+                          ),
                         ),
-                        child: Text(texte),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ]),
-        ),
-      ]),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// Distance et durée par la route, ou état du calcul.
 class _ResumeItineraire extends StatelessWidget {
-  const _ResumeItineraire({super.key, required this.enCours, required this.itineraire});
+  const _ResumeItineraire({
+    super.key,
+    required this.enCours,
+    required this.itineraire,
+  });
   final bool enCours;
   final Itineraire? itineraire;
 
@@ -665,7 +830,11 @@ class _ResumeItineraire extends StatelessWidget {
       icone = const Icon(Icons.directions_car, color: CargoColors.go, size: 20);
       texte = it.resume;
     } else {
-      icone = const Icon(Icons.info_outline, color: CargoColors.muted, size: 20);
+      icone = const Icon(
+        Icons.info_outline,
+        color: CargoColors.muted,
+        size: 20,
+      );
       texte = tr("Itinéraire routier indisponible — tracé à vol d'oiseau");
     }
     return Container(
@@ -673,23 +842,33 @@ class _ResumeItineraire extends StatelessWidget {
       decoration: BoxDecoration(
         color: VerreCouleurs.champ,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: it != null ? CargoColors.go.withValues(alpha: 0.4) : VerreCouleurs.bord),
+        border: Border.all(
+          color: it != null
+              ? CargoColors.go.withValues(alpha: 0.4)
+              : VerreCouleurs.bord,
+        ),
       ),
-      child: Row(children: [
-        icone,
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(
-            texte,
-            style: TextStyle(
-              color: it != null ? CargoColors.text : CargoColors.muted,
-              fontSize: 15,
-              fontWeight: it != null ? FontWeight.w600 : null,
+      child: Row(
+        children: [
+          icone,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              texte,
+              style: TextStyle(
+                color: it != null ? CargoColors.text : CargoColors.muted,
+                fontSize: 15,
+                fontWeight: it != null ? FontWeight.w600 : null,
+              ),
             ),
           ),
-        ),
-        if (it != null) Text(tr('par la route'), style: const TextStyle(color: CargoColors.text, fontSize: 12)),
-      ]),
+          if (it != null)
+            Text(
+              tr('par la route'),
+              style: const TextStyle(color: CargoColors.text, fontSize: 12),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -700,6 +879,7 @@ class _ChampSaisie extends StatelessWidget {
   const _ChampSaisie({
     super.key,
     required this.label,
+    required this.symbole,
     required this.couleur,
     required this.controller,
     required this.focusNode,
@@ -712,6 +892,9 @@ class _ChampSaisie extends StatelessWidget {
     required this.onTapOutside,
   });
   final String label;
+
+  /// Symbole au repos : 🚩 pour le départ, 🏁 pour l'arrivée.
+  final String symbole;
   final Color couleur;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -724,103 +907,131 @@ class _ChampSaisie extends StatelessWidget {
   final VoidCallback onTapOutside;
 
   static Widget _apparition(Widget child, Animation<double> a) =>
-      FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(a), child: child));
+      FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.6, end: 1.0).animate(a),
+          child: child,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    // Ligne du bloc de verre : point de couleur, étiquette en majuscules, lieu en dessous.
+    // Ligne du bloc de verre : drapeau (🚩 / 🏁), étiquette en majuscules, lieu en dessous.
     // Toucher n'importe où sur la ligne (étiquette comprise) ouvre la saisie.
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: focusNode.requestFocus,
       child: SizedBox(
         height: 62,
-        child: Row(children: [
-          SizedBox(
-            width: 24,
-            child: Center(
+        child: Row(
+          children: [
+            SizedBox(
+              width: 24,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: _animation,
+                  transitionBuilder: _apparition,
+                  child: actif
+                      ? const Icon(
+                          Icons.search,
+                          key: ValueKey('loupe'),
+                          color: CargoColors.text,
+                          size: 22,
+                        )
+                      : Text(
+                          symbole,
+                          key: const ValueKey('repos'),
+                          style: const TextStyle(fontSize: 18, height: 1),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w500,
+                        color: actif ? CargoColors.go : CargoColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      textInputAction: action,
+                      textCapitalization: TextCapitalization.sentences,
+                      autocorrect: false,
+                      maxLines: 1,
+                      cursorColor: CargoColors.go,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: CargoColors.text,
+                      ),
+                      onChanged: onChanged,
+                      onSubmitted: (_) => onSubmitted(),
+                      onEditingComplete:
+                          () {}, // le choix du lieu décide où va le curseur
+                      onTapOutside: (_) => onTapOutside(),
+                      decoration: const InputDecoration(
+                        filled: false,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: _animation,
+              curve: Curves.easeOutCubic,
               child: AnimatedSwitcher(
                 duration: _animation,
                 transitionBuilder: _apparition,
                 child: actif
-                    ? const Icon(Icons.search, key: ValueKey('loupe'), color: CargoColors.text, size: 22)
-                    : Container(
-                        key: const ValueKey('repos'),
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(color: couleur, shape: BoxShape.circle),
-                      ),
+                    ? Row(
+                        key: const ValueKey('outils'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (controller.text.isNotEmpty) ...[
+                            const SizedBox(width: 4), // écart avec le texte : on ne touche pas le texte par erreur
+                            // Zone de toucher de 48 × 48 (taille minimale recommandée pour un doigt).
+                            IconButton(
+                              tooltip: tr('Effacer'),
+                              visualDensity: VisualDensity.standard,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 48,
+                                height: 48,
+                              ),
+                              onPressed: onEffacer,
+                              icon: const Icon(
+                                Icons.close,
+                                color: CargoColors.text2,
+                                size: 22,
+                              ),
+                            ),
+                          ],
+                          _BoutonCarte(couleur: couleur, onTap: onCarte),
+                        ],
+                      )
+                    : const SizedBox.shrink(key: ValueKey('vide')),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 1.6,
-                      fontWeight: FontWeight.w500,
-                      color: actif ? CargoColors.go : CargoColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    textInputAction: action,
-                    textCapitalization: TextCapitalization.sentences,
-                    autocorrect: false,
-                    maxLines: 1,
-                    cursorColor: CargoColors.go,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: CargoColors.text),
-                    onChanged: onChanged,
-                    onSubmitted: (_) => onSubmitted(),
-                    onEditingComplete: () {}, // le choix du lieu décide où va le curseur
-                    onTapOutside: (_) => onTapOutside(),
-                    decoration: const InputDecoration(
-                      filled: false,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        AnimatedSize(
-          duration: _animation,
-          curve: Curves.easeOutCubic,
-          child: AnimatedSwitcher(
-            duration: _animation,
-            transitionBuilder: _apparition,
-            child: actif
-                ? Row(key: const ValueKey('outils'), mainAxisSize: MainAxisSize.min, children: [
-                    if (controller.text.isNotEmpty) ...[
-                      const SizedBox(width: 4), // écart avec le texte : on ne touche pas le texte par erreur
-                      // Zone de toucher de 48 × 48 (taille minimale recommandée pour un doigt).
-                      IconButton(
-                        tooltip: tr('Effacer'),
-                        visualDensity: VisualDensity.standard,
-                        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                        onPressed: onEffacer,
-                        icon: const Icon(Icons.close, color: CargoColors.text2, size: 22),
-                      ),
-                    ],
-                    _BoutonCarte(couleur: couleur, onTap: onCarte),
-                  ])
-                : const SizedBox.shrink(key: ValueKey('vide')),
-          ),
+          ],
         ),
-        ]),
       ),
     );
   }
@@ -847,13 +1058,16 @@ class _BoutonCarte extends StatelessWidget {
           onTap: onTap,
           child: SizedBox.square(
             dimension: 46,
-            child: Stack(alignment: Alignment.center, children: [
-              const Icon(Icons.map, color: CargoColors.line, size: 34),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Icon(Icons.location_on, color: couleur, size: 24),
-              ),
-            ]),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(Icons.map, color: CargoColors.line, size: 34),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.location_on, color: couleur, size: 24),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -895,33 +1109,51 @@ class _Suggestions extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: VerreCouleurs.bord),
                 ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (requete.trim().isEmpty)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Text(tr('Lieux proposés'), style: TextStyle(color: CargoColors.muted, fontSize: 12)),
-                    ),
-                  for (final (i, lieu) in lieux.indexed)
-                    _LigneSuggestion(
-                      key: Key('suggestion-${lieu.adresse}'),
-                      lieu: lieu,
-                      rang: i,
-                      onTap: () => onChoisir(lieu),
-                    ),
-                  if (rechercheEnCours)
-                    _LigneInfo(
-                      icone: SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: CargoColors.go),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (requete.trim().isEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Text(
+                          tr('Lieux proposés'),
+                          style: TextStyle(
+                            color: CargoColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                      texte: tr('Recherche sur OpenStreetMap…'),
-                    )
-                  else if (lieux.isEmpty)
-                    _LigneInfo(
-                      icone: Icon(Icons.map_outlined, color: CargoColors.muted, size: 20),
-                      texte: tr("Aucun lieu trouvé — touchez l'icône carte pour le placer vous-même."),
-                    ),
-                ]),
+                    for (final (i, lieu) in lieux.indexed)
+                      _LigneSuggestion(
+                        key: Key('suggestion-${lieu.adresse}'),
+                        lieu: lieu,
+                        rang: i,
+                        onTap: () => onChoisir(lieu),
+                      ),
+                    if (rechercheEnCours)
+                      _LigneInfo(
+                        icone: SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: CargoColors.go,
+                          ),
+                        ),
+                        texte: tr('Recherche sur OpenStreetMap…'),
+                      )
+                    else if (lieux.isEmpty)
+                      _LigneInfo(
+                        icone: Icon(
+                          Icons.map_outlined,
+                          color: CargoColors.muted,
+                          size: 20,
+                        ),
+                        texte: tr(
+                          "Aucun lieu trouvé — touchez l'icône carte pour le placer vous-même.",
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
     );
@@ -930,7 +1162,12 @@ class _Suggestions extends StatelessWidget {
 
 /// Une suggestion : nom en gras, quartier / ville en dessous. Apparaît en glissant vers le haut.
 class _LigneSuggestion extends StatelessWidget {
-  const _LigneSuggestion({super.key, required this.lieu, required this.rang, required this.onTap});
+  const _LigneSuggestion({
+    super.key,
+    required this.lieu,
+    required this.rang,
+    required this.onTap,
+  });
   final Lieu lieu;
   final int rang;
   final VoidCallback onTap;
@@ -946,34 +1183,60 @@ class _LigneSuggestion extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (_, v, child) => Opacity(
         opacity: v,
-        child: Transform.translate(offset: Offset(0, 10 * (1 - v)), child: child),
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - v)),
+          child: child,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(color: VerreCouleurs.champ, shape: BoxShape.circle),
-              child: const Icon(Icons.place_outlined, color: CargoColors.text2, size: 20),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(nom,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: CargoColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
-                if (zone != null)
-                  Text(zone,
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: VerreCouleurs.champ,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.place_outlined,
+                  color: CargoColors.text2,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nom,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: CargoColors.muted, fontSize: 13)),
-              ]),
-            ),
-          ]),
+                      style: const TextStyle(
+                        color: CargoColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (zone != null)
+                      Text(
+                        zone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: CargoColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -989,11 +1252,18 @@ class _LigneInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(children: [
-        SizedBox(width: 36, child: Center(child: icone)),
-        const SizedBox(width: 14),
-        Expanded(child: Text(texte, style: const TextStyle(color: CargoColors.muted, fontSize: 14))),
-      ]),
+      child: Row(
+        children: [
+          SizedBox(width: 36, child: Center(child: icone)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              texte,
+              style: const TextStyle(color: CargoColors.muted, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1025,25 +1295,36 @@ class _Tuile extends StatelessWidget {
           height: 52,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              Icon(icone, color: couleurIcone, size: icone == Icons.circle ? 12 : 20),
-              const SizedBox(width: 12),
-              Text(label, style: const TextStyle(color: CargoColors.text, fontSize: 14)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  valeur ?? '',
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: valeur == null ? CargoColors.muted : CargoColors.text,
+            child: Row(
+              children: [
+                Icon(
+                  icone,
+                  color: couleurIcone,
+                  size: icone == Icons.circle ? 12 : 20,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: const TextStyle(color: CargoColors.text, fontSize: 14),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    valeur ?? '',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: valeur == null
+                          ? CargoColors.muted
+                          : CargoColors.text,
+                    ),
                   ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
