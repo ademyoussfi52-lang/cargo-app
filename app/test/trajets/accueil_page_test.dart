@@ -5,7 +5,9 @@ import 'package:cargo/core/theme/app_theme.dart';
 import 'package:cargo/features/trajets/accueil_page.dart';
 import 'package:cargo/features/trajets/itineraire.dart';
 import 'package:cargo/features/trajets/recherche_lieu.dart';
+import 'package:cargo/features/trajets/serveur_trajets.dart';
 import 'package:cargo/models/lieu.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -36,12 +38,14 @@ const lieuCarte = Lieu(
 /// [itineraire] : faux service d'itinéraire (par défaut : aucune route trouvée).
 /// [recherche] : faux service de recherche d'adresse (par défaut : aucun résultat).
 /// [mode] : mode Chercher / Publier partagé avec la barre du bas (par défaut : un neuf, en Chercher).
+/// [publier] : faux envoi au serveur (par défaut : réussi).
 Future<void> monterAccueil(
   WidgetTester tester, {
   bool verifie = true,
   ChargeurItineraire? itineraire,
   ChercheurLieux? recherche,
   ValueNotifier<ModeAccueil>? mode,
+  PublieurTrajet? publier,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -57,6 +61,15 @@ Future<void> monterAccueil(
           verifierIdentite: (_) async => verifie,
           chargerItineraire: itineraire ?? (_, _) async => null,
           chercherLieux: recherche ?? (_) async => const [],
+          publierTrajet:
+              publier ??
+              ({
+                required depart,
+                required arrivee,
+                required dateHeure,
+                required places,
+                required prix,
+              }) async => 'trajet-test',
           mode: mode ?? ValueNotifier(ModeAccueil.chercher),
         ),
       ),
@@ -134,7 +147,21 @@ Future<void> toucher(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+/// Trajet reçu par le faux serveur lors d'une publication.
+typedef TrajetEnvoye = ({
+  Lieu depart,
+  Lieu arrivee,
+  DateTime dateHeure,
+  int places,
+  double prix,
+});
+
 void main() {
+  setUp(() {
+    rechercheCourante.value = null;
+    offresModifiees.value = 0;
+  });
+
   testWidgets('Mode « Chercher » par défaut, sans prix ni places', (
     tester,
   ) async {
@@ -165,6 +192,9 @@ void main() {
       await toucher(tester, find.text('Chercher un trajet'));
 
       expect(find.text('Offres monTrajet'), findsOneWidget);
+      // Les Offres « Pour mon trajet » cherchent sur le serveur avec ces lieux.
+      expect(rechercheCourante.value?.depart.adresse, 'Ariana Centre');
+      expect(rechercheCourante.value?.arrivee.adresse, "SUP'COM, Ariana");
     },
   );
 
@@ -202,10 +232,30 @@ void main() {
     expect(find.byIcon(Icons.swap_vert), findsNothing);
   });
 
-  testWidgets('Mode « Publier » : places réglables et publication simulée', (
+  testWidgets('Mode « Publier » : places réglables, trajet envoyé au serveur', (
     tester,
   ) async {
-    await monterAccueil(tester);
+    final envois = <TrajetEnvoye>[];
+    await monterAccueil(
+      tester,
+      publier:
+          ({
+            required depart,
+            required arrivee,
+            required dateHeure,
+            required places,
+            required prix,
+          }) async {
+            envois.add((
+              depart: depart,
+              arrivee: arrivee,
+              dateHeure: dateHeure,
+              places: places,
+              prix: prix,
+            ));
+            return 'trajet-1';
+          },
+    );
 
     await tester.tap(find.text('Publier'));
     await tester.pumpAndSettle();
@@ -219,6 +269,99 @@ void main() {
     await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
     await toucher(tester, find.text('Publier le trajet'));
 
+    expect(envois, hasLength(1));
+    expect(envois.single.depart.adresse, 'El Manar');
+    expect(envois.single.arrivee.adresse, 'Les Berges du Lac 2');
+    expect(envois.single.places, 4);
+    expect(envois.single.prix, 5);
+    expect(envois.single.dateHeure.isAfter(DateTime.now()), isTrue);
+    expect(
+      find.text('Trajet publié : El Manar → Les Berges du Lac 2'),
+      findsOneWidget,
+    );
+    expect(offresModifiees.value, 1, reason: 'les Offres se rechargent');
+  });
+
+  testWidgets('Publier : erreur du serveur affichée, rien de publié', (
+    tester,
+  ) async {
+    await monterAccueil(
+      tester,
+      publier:
+          ({
+            required depart,
+            required arrivee,
+            required dateHeure,
+            required places,
+            required prix,
+          }) async => throw FirebaseFunctionsException(
+            code: 'unavailable',
+            message: 'hors ligne',
+          ),
+    );
+
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    await choisir(tester, 'champ-depart', 'El Manar');
+    await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+    await toucher(tester, find.text('Publier le trajet'));
+
+    expect(
+      find.text(
+        'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Trajet publié'), findsNothing);
+    expect(offresModifiees.value, 0);
+  });
+
+  testWidgets('Publier : un seul envoi même si on touche deux fois', (
+    tester,
+  ) async {
+    final reponse = Completer<String>();
+    var appels = 0;
+    await monterAccueil(
+      tester,
+      publier:
+          ({
+            required depart,
+            required arrivee,
+            required dateHeure,
+            required places,
+            required prix,
+          }) {
+            appels++;
+            return reponse.future;
+          },
+    );
+
+    await tester.tap(find.text('Publier'));
+    await tester.pumpAndSettle();
+    await choisir(tester, 'champ-depart', 'El Manar');
+    await choisir(tester, 'champ-arrivee', 'Les Berges du Lac 2');
+    final bouton = find.text('Publier le trajet');
+    await tester.scrollUntilVisible(
+      bouton,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(DraggableScrollableSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(bouton);
+    await tester.pumpAndSettle();
+    final position = tester.getCenter(bouton);
+    await tester.tapAt(position);
+    await tester.pump();
+    await tester.tapAt(position);
+    await tester.pump();
+
+    expect(appels, 1);
+    reponse.complete('trajet-1');
+    await tester.pumpAndSettle();
     expect(find.textContaining('Trajet publié'), findsOneWidget);
   });
 
@@ -233,6 +376,7 @@ void main() {
     await toucher(tester, find.text('Publier le trajet'));
 
     expect(find.textContaining('Trajet publié'), findsNothing);
+    expect(offresModifiees.value, 0);
   });
 
   group('Saisie des lieux (sans fenêtre)', () {
@@ -684,6 +828,58 @@ void main() {
         expect(liste.controller!.offset, 0);
       },
     );
+
+    for (final publier in [false, true]) {
+      final bouton = publier ? 'Publier le trajet' : 'Chercher un trajet';
+      testWidgets(
+        '${publier ? 'Publier' : 'Chercher'} : la fiche grandit avec la durée du trajet, '
+        'le bouton reste visible sans défiler',
+        (tester) async {
+          await monterAccueil(
+            tester,
+            itineraire: (_, _) async => itineraireTest,
+          );
+          if (publier) {
+            await tester.tap(find.text('Publier'));
+            await tester.pumpAndSettle();
+          }
+          final reposSansTrajet = hautFiche(tester);
+
+          await choisir(tester, 'champ-depart', 'Ariana Centre');
+          await choisir(tester, 'champ-arrivee', "SUP'COM, Ariana");
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          // Revenir en haut de la liste, comme au repos.
+          final liste = tester.widget<ListView>(
+            find.descendant(
+              of: find.byType(DraggableScrollableSheet),
+              matching: find.byType(ListView),
+            ),
+          );
+          liste.controller!.jumpTo(0);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('resume-itineraire')), findsOneWidget);
+          expect(hautFiche(tester), lessThan(reposSansTrajet - 20));
+          expect(
+            tester.getRect(find.text(bouton)).bottom,
+            lessThanOrEqualTo(cadreFiche(tester).bottom),
+          );
+          // Tout tient : la liste n'a rien à faire défiler.
+          final position = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(DraggableScrollableSheet),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          expect(position.maxScrollExtent, lessThan(1));
+        },
+      );
+    }
 
     testWidgets('Publier : toujours bloquée à sa hauteur quand on la tire', (
       tester,

@@ -1,16 +1,57 @@
+import 'dart:async';
+
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/core/widgets/cargo_widgets.dart';
 import 'package:cargo/features/trajets/offres_page.dart';
+import 'package:cargo/features/trajets/serveur_trajets.dart';
 import 'package:cargo/models/models.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+const _arianaCentre = Lieu(
+  adresse: 'Ariana Centre',
+  latitude: 36.8625,
+  longitude: 10.1956,
+);
+const _supcom = Lieu(
+  adresse: "SUP'COM, Ariana",
+  latitude: 36.8920,
+  longitude: 10.1875,
+);
+
+Trajet _offre(String id, String nom, {int minutes = 60}) => Trajet(
+  id: id,
+  conducteurId: 'conducteur-$id',
+  conducteurNom: nom,
+  conducteurNote: 4.5,
+  conducteurNbAvis: 10,
+  depart: _arianaCentre,
+  arrivee: _supcom,
+  dateHeure: DateTime.now().add(Duration(minutes: minutes)),
+  placesLibres: 3,
+  prixParPlace: 3,
+  statut: StatutTrajet.publie,
+);
+
+/// Réponse simulée de `listerOffres` (onglet « Toutes »).
+final toutesServeur = [
+  _offre('t1', 'Sami Trabelsi'),
+  _offre('t2', 'Ines Ben Salah', minutes: 90),
+  _offre('t3', 'Youssef Haddad', minutes: 120),
+];
+
+/// Réponse simulée de `rechercherTrajets` (onglet « Pour mon trajet »).
+final rechercheServeurTest = [_offre('r1', 'Amira Gharbi')];
 
 /// Monte la page Offres derrière un vrai routeur (le sélecteur change l'adresse).
 Future<void> monterOffres(
   WidgetTester tester, {
   bool pourMonTrajet = false,
-  List<Trajet>? offres,
+  ChargeurOffres? charger,
+  RechercheurOffres? rechercher,
+  bool attendre = true,
 }) async {
   // Grand écran : la police de test (carrés) rend les cartes très hautes,
   // et la liste ne construit que les cartes visibles.
@@ -27,7 +68,8 @@ Future<void> monterOffres(
         path: Routes.offres,
         builder: (_, s) => OffresPage(
           pourMonTrajet: s.uri.queryParameters['filtre'] == 'monTrajet',
-          offres: offres,
+          chargerOffres: charger ?? () async => toutesServeur,
+          rechercherOffres: rechercher ?? (_, _) async => rechercheServeurTest,
           afficherCarte: false,
           chargerItineraire: (_, _) async => null,
         ),
@@ -42,37 +84,207 @@ Future<void> monterOffres(
   await tester.pumpWidget(
     MaterialApp.router(theme: ThemeData.dark(), routerConfig: router),
   );
-  await tester.pumpAndSettle();
+  if (attendre) await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('« Toutes » affiche toutes les offres de démo', (tester) async {
-    await monterOffres(tester);
-
-    expect(find.text('${offresDemo.length} offres'), findsOneWidget);
-    expect(find.byType(OfferCard), findsNWidgets(offresDemo.length));
+  setUp(() {
+    rechercheCourante.value = null;
+    offresModifiees.value = 0;
   });
 
-  testWidgets('« Pour mon trajet » ne garde que les offres compatibles', (
+  testWidgets('« Toutes » affiche les offres renvoyées par le serveur', (
     tester,
   ) async {
-    await monterOffres(tester, pourMonTrajet: true);
+    await monterOffres(tester);
 
-    expect(find.text('2 offres'), findsOneWidget);
-    expect(find.text('Sami Trabelsi'), findsOneWidget);
-    expect(find.text('Ines Ben Salah'), findsOneWidget);
-    expect(find.text('Youssef Haddad'), findsNothing);
+    expect(find.text('3 offres'), findsOneWidget);
+    expect(find.byType(OfferCard), findsNWidgets(3));
   });
+
+  testWidgets(
+    '« Pour mon trajet » envoie au serveur le départ et l\'arrivée choisis',
+    (tester) async {
+      rechercheCourante.value = RechercheTrajet(
+        depart: _arianaCentre,
+        arrivee: _supcom,
+      );
+      Lieu? departEnvoye, arriveeEnvoyee;
+      await monterOffres(
+        tester,
+        pourMonTrajet: true,
+        rechercher: (d, a) async {
+          departEnvoye = d;
+          arriveeEnvoyee = a;
+          return rechercheServeurTest;
+        },
+      );
+
+      expect(departEnvoye, _arianaCentre);
+      expect(arriveeEnvoyee, _supcom);
+      expect(find.text('1 offre'), findsOneWidget);
+      expect(find.text('Amira Gharbi'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('resume-recherche')),
+          matching: find.text("Ariana Centre → SUP'COM, Ariana"),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    '« Pour mon trajet » sans trajet choisi : invite à le choisir, sans appel serveur',
+    (tester) async {
+      var appels = 0;
+      await monterOffres(
+        tester,
+        pourMonTrajet: true,
+        rechercher: (_, _) async {
+          appels++;
+          return const [];
+        },
+      );
+
+      expect(appels, 0);
+      expect(find.text('Choisissez votre trajet'), findsOneWidget);
+
+      await tester.tap(find.text('Choisir mon trajet'));
+      await tester.pumpAndSettle();
+      expect(find.text('Accueil'), findsOneWidget);
+    },
+  );
 
   testWidgets('Le sélecteur passe de « Toutes » à « Pour mon trajet »', (
     tester,
   ) async {
+    rechercheCourante.value = RechercheTrajet(
+      depart: _arianaCentre,
+      arrivee: _supcom,
+    );
     await monterOffres(tester);
 
     await tester.tap(find.text('Pour mon trajet'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OfferCard), findsNWidgets(2));
+    expect(find.byType(OfferCard), findsOneWidget);
+    expect(find.text('Amira Gharbi'), findsOneWidget);
+  });
+
+  testWidgets('Pendant le chargement : un indicateur, pas de compteur', (
+    tester,
+  ) async {
+    final reponse = Completer<List<Trajet>>();
+    await monterOffres(tester, charger: () => reponse.future, attendre: false);
+    await tester.pump();
+
+    expect(find.byKey(const Key('chargement-offres')), findsOneWidget);
+    expect(find.byKey(const Key('nb-offres')), findsNothing);
+
+    reponse.complete(toutesServeur);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chargement-offres')), findsNothing);
+    expect(find.text('3 offres'), findsOneWidget);
+  });
+
+  testWidgets('Serveur injoignable : message, puis « Réessayer » recharge', (
+    tester,
+  ) async {
+    var appels = 0;
+    await monterOffres(
+      tester,
+      charger: () async {
+        appels++;
+        if (appels == 1) {
+          throw FirebaseFunctionsException(
+            code: 'unavailable',
+            message: 'hors ligne',
+          );
+        }
+        return toutesServeur;
+      },
+    );
+
+    expect(find.text('Offres indisponibles'), findsOneWidget);
+    expect(
+      find.text(
+        'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+
+    expect(appels, 2);
+    expect(find.text('3 offres'), findsOneWidget);
+  });
+
+  testWidgets('Un trajet publié recharge la liste « Toutes »', (tester) async {
+    var appels = 0;
+    await monterOffres(
+      tester,
+      charger: () async {
+        appels++;
+        return appels == 1
+            ? toutesServeur
+            : [...toutesServeur, _offre('t4', 'Nouveau Conducteur')];
+      },
+    );
+    expect(find.text('3 offres'), findsOneWidget);
+
+    offresModifiees.value++;
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 offres'), findsOneWidget);
+  });
+
+  testWidgets('Une nouvelle recherche recharge « Pour mon trajet »', (
+    tester,
+  ) async {
+    rechercheCourante.value = RechercheTrajet(
+      depart: _arianaCentre,
+      arrivee: _supcom,
+    );
+    final departs = <Lieu>[];
+    await monterOffres(
+      tester,
+      pourMonTrajet: true,
+      rechercher: (d, _) async {
+        departs.add(d);
+        return rechercheServeurTest;
+      },
+    );
+
+    // Même trajet cherché une 2e fois : la recherche est quand même relancée.
+    rechercheCourante.value = RechercheTrajet(
+      depart: _arianaCentre,
+      arrivee: _supcom,
+    );
+    await tester.pumpAndSettle();
+
+    expect(departs, [_arianaCentre, _arianaCentre]);
+  });
+
+  testWidgets('Tirer la liste vers le bas la recharge', (tester) async {
+    var appels = 0;
+    await monterOffres(
+      tester,
+      charger: () async {
+        appels++;
+        return toutesServeur;
+      },
+    );
+
+    await tester.fling(
+      find.byType(OfferCard).first,
+      const Offset(0, 2000),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(appels, 2);
   });
 
   testWidgets("Toucher une offre ouvre l'aperçu, pas encore le paiement", (
@@ -137,13 +349,21 @@ void main() {
     await tester.tap(find.text('Voir le profil'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Profil de conducteur-demo-1'), findsOneWidget);
+    expect(find.text('Profil de conducteur-t1'), findsOneWidget);
   });
 
   testWidgets('Aucune offre : message et retour vers l\'Accueil', (
     tester,
   ) async {
-    await monterOffres(tester, pourMonTrajet: true, offres: const []);
+    rechercheCourante.value = RechercheTrajet(
+      depart: _arianaCentre,
+      arrivee: _supcom,
+    );
+    await monterOffres(
+      tester,
+      pourMonTrajet: true,
+      rechercher: (_, _) async => const [],
+    );
 
     expect(find.text('Aucune offre pour votre trajet'), findsOneWidget);
 
@@ -153,28 +373,40 @@ void main() {
     expect(find.text('Accueil'), findsOneWidget);
   });
 
-  test('offreCompatible : départ et arrivée à moins de 3 km', () {
-    final proche = offresDemo.first; // Ariana Centre → SUP'COM
-    final loin = offresDemo.firstWhere(
-      (o) => o.conducteurNom == 'Amira Gharbi',
+  group('messageErreurTrajets', () {
+    String message(String code, [String texte = '']) => messageErreurTrajets(
+      FirebaseFunctionsException(code: code, message: texte),
     );
 
-    expect(
-      offreCompatible(
-        proche,
-        depart: rechercheDemo.depart,
-        arrivee: rechercheDemo.arrivee,
-      ),
-      isTrue,
-    );
-    expect(
-      offreCompatible(
-        loin,
-        depart: rechercheDemo.depart,
-        arrivee: rechercheDemo.arrivee,
-      ),
-      isFalse,
-    );
+    test('serveur injoignable', () {
+      expect(message('unavailable'), contains('Le serveur ne répond pas'));
+      expect(
+        message('deadline-exceeded'),
+        contains('Le serveur ne répond pas'),
+      );
+    });
+
+    test('identité à vérifier avant de publier', () {
+      expect(
+        message('failed-precondition', 'VERIFICATION_REQUISE'),
+        'Vérifiez votre identité avant de publier un trajet.',
+      );
+    });
+
+    test('session expirée et données incomplètes', () {
+      expect(message('unauthenticated'), 'Session expirée. Reconnectez-vous.');
+      expect(
+        message('invalid-argument'),
+        'Informations du trajet incomplètes.',
+      );
+    });
+
+    test('toute autre erreur : message générique', () {
+      expect(
+        messageErreurTrajets(StateError('?')),
+        'Une erreur est survenue. Réessayez.',
+      );
+    });
   });
 
   // La barre du bas (verre) flotte par-dessus la page : la liste passe dessous et

@@ -2,10 +2,12 @@
 // Écran : Accueil — carte + fiche glissante « Chercher un trajet » / « Publier un trajet ».
 // Départ / Arrivée : on écrit directement dans le champ (suggestions juste en dessous),
 // ou on touche l'icône carte à droite du champ actif pour placer le repère à la main.
-// Étape 1 : données fictives (lieux de démo, publication simulée). Étape 3 : Backend.instance.
+// « Chercher » transmet départ / arrivée aux Offres ; « Publier » envoie le trajet au serveur
+// (serveur_trajets.dart).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -20,16 +22,13 @@ import 'itineraire.dart';
 import 'logo_accueil.dart';
 import 'mode_app.dart';
 import 'recherche_lieu.dart';
+import 'serveur_trajets.dart';
 import '../../core/widgets/cargo_widgets.dart';
 import '../../core/widgets/verre_liquide.dart';
 
 export 'mode_app.dart' show ModeAccueil, modeApp;
 
 const _centreTunis = LatLng(36.8400, 10.2000);
-
-/// Hauteur en plus de la fiche en mode Publier : la ligne « places | prix » (56)
-/// + l'espace au-dessus (10) + l'étiquette « Prix / place » qui dépasse du champ.
-const supplementPublier = 76.0;
 
 /// Partage de la ligne « places | prix » en mode Publier : places un peu plus larges.
 const flexPlaces = 11, flexPrix = 9;
@@ -41,8 +40,13 @@ const tailleLogoAccueil = 22.0;
 /// vert pour le départ, bleu pour l'arrivée.
 const iconeRepere = Icons.location_on;
 
-// Hauteurs de la fiche (fraction de l'écran) : repos, et dépliée pendant la saisie d'un lieu.
-const _ficheRepos = 0.58, _ficheSaisie = 0.92;
+// Hauteurs de la fiche (fraction de l'écran) : repos avant la 1re mesure du contenu,
+// minimum, et dépliée pendant la saisie d'un lieu (aussi le maximum au repos).
+const _ficheRepos = 0.58, _ficheMin = 0.25, _ficheSaisie = 0.92;
+
+/// Marges de la fiche autour de son contenu : haut (12) et bas (20) de la liste,
+/// espace sous le verre (12, sans la zone système), plus 2 px d'arrondi.
+const _margesFiche = 12.0 + 20.0 + 12.0 + 2.0;
 const _animation = Duration(milliseconds: 240);
 
 class AccueilPage extends StatefulWidget {
@@ -52,6 +56,7 @@ class AccueilPage extends StatefulWidget {
     this.verifierIdentite = exigerVerification,
     this.chargerItineraire = itineraireOsrm,
     this.chercherLieux = lieuxPhoton,
+    this.publierTrajet = publicationServeur,
     this.mode,
   });
 
@@ -66,6 +71,9 @@ class AccueilPage extends StatefulWidget {
 
   /// Recherche de lieux par leur nom pendant la frappe. Injectable pour les tests.
   final ChercheurLieux chercherLieux;
+
+  /// Envoi du trajet au serveur. Injectable pour les tests.
+  final PublieurTrajet publierTrajet;
 
   /// Chercher / Publier, partagé avec la barre du bas et le Profil (par défaut : [modeApp]).
   final ValueNotifier<ModeAccueil>? mode;
@@ -89,6 +97,10 @@ class _AccueilPageState extends State<AccueilPage> {
 
   /// Hauteur disponible pour la fiche (pour convertir des pixels en fraction d'écran).
   double _hauteurDispo = 0;
+
+  /// Hauteur mesurée du contenu de la fiche, et zone système en bas de l'écran.
+  double? _hauteurContenu;
+  double _zoneSystemeBas = 0;
   final _prix = TextEditingController(text: '5');
   final _texteDepart = TextEditingController();
   final _texteArrivee = TextEditingController();
@@ -110,6 +122,9 @@ class _AccueilPageState extends State<AccueilPage> {
   Lieu? _arrivee;
   DateTime _dateHeure = _prochaineHeure();
   int _places = 3;
+
+  /// Publication envoyée, réponse du serveur attendue (bouton bloqué).
+  bool _publicationEnCours = false;
 
   Itineraire? _itineraire;
   bool _calculItineraire = false;
@@ -195,14 +210,19 @@ class _AccueilPageState extends State<AccueilPage> {
     _rechercheEnCours = false;
   }
 
-  /// Hauteur de repos selon le mode : Publier a une ligne de plus (places | prix),
-  /// la fiche s'ouvre donc d'autant pour tout montrer sans défiler.
+  /// Hauteur de repos : juste la place du contenu, pour tout montrer sans défiler
+  /// (ligne « places | prix » en Publier, durée du trajet quand elle s'affiche…).
   double get _repos {
-    if (_mode != ModeAccueil.publier || _hauteurDispo <= 0) return _ficheRepos;
-    return (_ficheRepos + supplementPublier / _hauteurDispo).clamp(
-      _ficheRepos,
-      _ficheSaisie,
-    );
+    final contenu = _hauteurContenu;
+    if (contenu == null || _hauteurDispo <= 0) return _ficheRepos;
+    final total = contenu + _margesFiche + _zoneSystemeBas;
+    return (total / _hauteurDispo).clamp(_ficheMin, _ficheSaisie);
+  }
+
+  /// Le contenu a changé de hauteur : la fiche suit, en douceur.
+  void _contenuMesure(double hauteur) {
+    if (!mounted || (hauteur - (_hauteurContenu ?? -1)).abs() < 0.5) return;
+    _ajusterFiche(() => _hauteurContenu = hauteur);
   }
 
   /// Hauteur max : repos (on ne la tire pas plus haut), ou dépliée pendant la saisie.
@@ -391,12 +411,15 @@ class _AccueilPageState extends State<AccueilPage> {
 
   void _chercher() {
     if (!_lieuxValides()) return;
-    // TODO(Dev B, étape 3) : transmettre départ / arrivée à Offres → Backend.instance.rechercherTrajets.
+    rechercheCourante.value = RechercheTrajet(
+      depart: _depart!,
+      arrivee: _arrivee!,
+    );
     context.go('${Routes.offres}?filtre=monTrajet');
   }
 
   Future<void> _publier() async {
-    if (!_lieuxValides()) return;
+    if (_publicationEnCours || !_lieuxValides()) return;
     final prix = double.tryParse(_prix.text.replaceAll(',', '.'));
     if (prix == null || prix < 0) {
       _message(tr('Indiquez un prix valide.'));
@@ -404,13 +427,29 @@ class _AccueilPageState extends State<AccueilPage> {
     }
     // 1re publication : CIN + permis obligatoires (fenêtre puis écran Vérification).
     if (!await widget.verifierIdentite(context) || !mounted) return;
-    // TODO(Dev B, étape 3) : Backend.instance.publierTrajet(...).
-    _message(
-      tr('Trajet publié : {depart} → {arrivee} (démo)', {
-        'depart': _depart!.adresse,
-        'arrivee': _arrivee!.adresse,
-      }),
-    );
+    final depart = _depart!, arrivee = _arrivee!;
+    setState(() => _publicationEnCours = true);
+    try {
+      await widget.publierTrajet(
+        depart: depart,
+        arrivee: arrivee,
+        dateHeure: _dateHeure,
+        places: _places,
+        prix: prix,
+      );
+      offresModifiees.value++; // la page Offres se recharge
+      if (!mounted) return;
+      _message(
+        tr('Trajet publié : {depart} → {arrivee}', {
+          'depart': depart.adresse,
+          'arrivee': arrivee.adresse,
+        }),
+      );
+    } catch (e) {
+      if (mounted) _message(messageErreurTrajets(e));
+    } finally {
+      if (mounted) setState(() => _publicationEnCours = false);
+    }
   }
 
   void _message(String texte) {
@@ -466,27 +505,34 @@ class _AccueilPageState extends State<AccueilPage> {
   Widget _buildFicheGlissante() => DraggableScrollableSheet(
     controller: _fiche,
     initialChildSize: _repos,
-    minChildSize: 0.25,
+    minChildSize: _ficheMin,
     maxChildSize: _ficheMax,
     // Fiche flottante en verre liquide : la carte reste visible, floutée, derrière.
     // La carte passe sous la barre du bas : la fiche s'arrête au-dessus (marge basse du Scaffold).
-    builder: (context, scroll) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        0,
-        12,
-        12 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: VerreLiquide(
-        flou: 22,
-        borderRadius: const BorderRadius.all(Radius.circular(34)),
-        child: ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-          children: _buildFiche(),
+    builder: (context, scroll) {
+      _zoneSystemeBas = MediaQuery.paddingOf(context).bottom;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + _zoneSystemeBas),
+        child: VerreLiquide(
+          flou: 22,
+          borderRadius: const BorderRadius.all(Radius.circular(34)),
+          child: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            children: [
+              // Contenu mesuré : la fiche prend exactement sa hauteur au repos.
+              _MesureHauteur(
+                onHauteur: _contenuMesure,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _buildFiche(),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 
   Widget _buildCarte() {
@@ -653,6 +699,7 @@ class _AccueilPageState extends State<AccueilPage> {
       CargoButton(
         label: publier ? tr('Publier le trajet') : tr('Chercher un trajet'),
         onPressed: publier ? _publier : _chercher,
+        loading: publier && _publicationEnCours,
       ),
     ];
   }
@@ -1327,5 +1374,37 @@ class _Tuile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Signale la hauteur de son enfant après chaque mise en page où elle change.
+class _MesureHauteur extends SingleChildRenderObjectWidget {
+  const _MesureHauteur({required this.onHauteur, required super.child});
+  final ValueChanged<double> onHauteur;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMesureHauteur(onHauteur);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMesureHauteur renderObject,
+  ) => renderObject.onHauteur = onHauteur;
+}
+
+class _RenderMesureHauteur extends RenderProxyBox {
+  _RenderMesureHauteur(this.onHauteur);
+  ValueChanged<double> onHauteur;
+  double? _derniere;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final hauteur = size.height;
+    if (hauteur == _derniere) return;
+    _derniere = hauteur;
+    // Pas de setState pendant la mise en page : on prévient après l'image.
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHauteur(hauteur));
   }
 }
