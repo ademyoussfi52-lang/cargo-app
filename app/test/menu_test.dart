@@ -5,6 +5,7 @@ import 'package:cargo/core/i18n/langue.dart';
 import 'package:cargo/core/i18n/traductions.dart';
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/core/theme/app_theme.dart';
+import 'package:cargo/features/demandes/demande_recue.dart';
 import 'package:cargo/features/demandes/demandes_page.dart';
 import 'package:cargo/features/menu/a_propos_page.dart';
 import 'package:cargo/features/menu/aide_page.dart';
@@ -158,7 +159,9 @@ void main() {
 
     testWidgets('l\'écran Demandes a aussi le bouton ☰', (t) async {
       await grandEcran(t);
-      await t.pumpWidget(_app(onglet: const DemandesPage(demandes: [])));
+      await t.pumpWidget(
+        _app(onglet: const DemandesPage(charger: _aucuneDemande)),
+      );
       await _ouvrirMenu(t);
       expect(find.text('Paramètres'), findsOneWidget);
     });
@@ -426,3 +429,6 @@ void main() {
     }
   });
 }
+
+/// Faux serveur : aucune demande reçue.
+Future<List<DemandeRecue>> _aucuneDemande() async => const [];

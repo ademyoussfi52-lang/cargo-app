@@ -43,11 +43,7 @@ Set<String> clesDuCode() {
 }
 
 /// Fichiers sans texte d'interface (données de démo, écrans d'aperçu pour les développeurs).
-const fichiersSansInterface = [
-  'demandes/donnees_fictives.dart',
-  'demandes/apercu.dart',
-  'core/i18n/',
-];
+const fichiersSansInterface = ['core/i18n/'];
 
 /// Textes affichés tels quels dans toutes les langues (marque, exemples de noms).
 const textesUniversels = {'CarGo', 'OpenStreetMap', 'Adem', 'Youssfi'};

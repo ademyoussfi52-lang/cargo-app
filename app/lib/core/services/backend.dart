@@ -98,6 +98,11 @@ class Backend {
           }) as Map)['id']
           as String;
 
+  /// Un trajet par son id (écran « Notez votre trajet »).
+  Future<Trajet> trajetParId(String id) async => Trajet.fromJson(
+    Map<String, dynamic>.from(await _call('trajetParId', {'id': id}) as Map),
+  );
+
   // ---------- Dev C · Demandes / Avis / Notifications (functions/src/demandes.ts, avis.ts)
   Future<String> creerDemande(String trajetId, ModePaiement mode) async =>
       (await _call('creerDemande', {
@@ -105,9 +110,14 @@ class Backend {
             'modePaiement': mode.toJson(),
           }) as Map)['id']
           as String;
-  Future<List<Demande>> demandesRecues() async => [
+
+  /// Demandes reçues par le conducteur, chacune avec son trajet.
+  Future<List<(Demande, Trajet)>> demandesRecues() async => [
     for (final d in (await _call('demandesRecues') as List))
-      Demande.fromJson(Map<String, dynamic>.from(d as Map)),
+      (
+        Demande.fromJson(Map<String, dynamic>.from(d as Map)),
+        Trajet.fromJson(Map<String, dynamic>.from(d['trajet'] as Map)),
+      ),
   ];
   Future<void> accepterDemande(String demandeId) =>
       _call('accepterDemande', {'demandeId': demandeId});
