@@ -829,6 +829,58 @@ void main() {
       },
     );
 
+    for (final publier in [false, true]) {
+      final bouton = publier ? 'Publier le trajet' : 'Chercher un trajet';
+      testWidgets(
+        '${publier ? 'Publier' : 'Chercher'} : la fiche grandit avec la durée du trajet, '
+        'le bouton reste visible sans défiler',
+        (tester) async {
+          await monterAccueil(
+            tester,
+            itineraire: (_, _) async => itineraireTest,
+          );
+          if (publier) {
+            await tester.tap(find.text('Publier'));
+            await tester.pumpAndSettle();
+          }
+          final reposSansTrajet = hautFiche(tester);
+
+          await choisir(tester, 'champ-depart', 'Ariana Centre');
+          await choisir(tester, 'champ-arrivee', "SUP'COM, Ariana");
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          // Revenir en haut de la liste, comme au repos.
+          final liste = tester.widget<ListView>(
+            find.descendant(
+              of: find.byType(DraggableScrollableSheet),
+              matching: find.byType(ListView),
+            ),
+          );
+          liste.controller!.jumpTo(0);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('resume-itineraire')), findsOneWidget);
+          expect(hautFiche(tester), lessThan(reposSansTrajet - 20));
+          expect(
+            tester.getRect(find.text(bouton)).bottom,
+            lessThanOrEqualTo(cadreFiche(tester).bottom),
+          );
+          // Tout tient : la liste n'a rien à faire défiler.
+          final position = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(DraggableScrollableSheet),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          expect(position.maxScrollExtent, lessThan(1));
+        },
+      );
+    }
+
     testWidgets('Publier : toujours bloquée à sa hauteur quand on la tire', (
       tester,
     ) async {
