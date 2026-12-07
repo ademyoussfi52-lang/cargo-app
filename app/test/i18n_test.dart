@@ -6,6 +6,7 @@ import 'package:cargo/core/i18n/traductions.dart';
 import 'package:cargo/features/trajets/barre_onglets.dart';
 import 'package:cargo/features/trajets/mode_app.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -130,7 +131,19 @@ void main() {
       langueApp.value = Langue.anglais;
       expect(tr('Demandes'), 'Requests');
       langueApp.value = Langue.arabe;
-      expect(tr('Demandes'), 'الطلبات');
+      expect(tr('Demandes'), '$debutDroiteAGaucheالطلبات$finDroiteAGauche');
+    });
+
+    test('en arabe, chaque texte est isolé de droite à gauche', () {
+      expect(debutDroiteAGauche.codeUnitAt(0), 0x2067);
+      expect(finDroiteAGauche.codeUnitAt(0), 0x2069);
+      langueApp.value = Langue.arabe;
+      expect(tr('il y a {n} min', {'n': 5}), startsWith(debutDroiteAGauche));
+      expect(tr('il y a {n} min', {'n': 5}), endsWith(finDroiteAGauche));
+      // Pas de marque en français, en anglais, ni sur un texte non traduit.
+      expect(tr('Texte pas encore traduit'), 'Texte pas encore traduit');
+      langueApp.value = Langue.anglais;
+      expect(tr('Demandes'), 'Requests');
     });
 
     test('remplace les {valeurs}', () {
@@ -220,13 +233,53 @@ void main() {
         await t.tap(find.byKey(const ValueKey('langue-ar')));
         await t.pumpAndSettle();
 
-        expect(find.text('اللغة'), findsOneWidget);
+        expect(find.textContaining('اللغة'), findsOneWidget);
         final sens = Directionality.of(t.element(find.byType(TuileLangue)));
         expect(sens, TextDirection.ltr);
         expect(
           t.getCenter(find.byKey(const Key('gauche'))).dx,
           lessThan(t.getCenter(find.byKey(const Key('droite'))).dx),
         );
+      },
+    );
+
+    testWidgets(
+      'en arabe, une phrase avec « CarGo » se lit de droite à gauche',
+      (t) async {
+        langueApp.value = Langue.arabe;
+        // « لا يمكن لـ CarGo الوصول إلى موقعك… » : « لا » (1er mot) doit être
+        // à droite de « CarGo », même si l'écran reste de gauche à droite.
+        final texte = tr(
+          "CarGo n'a pas accès à votre position. Autorisez-la pour l'utiliser comme départ.",
+        );
+        await t.pumpWidget(
+          app(
+            Center(
+              child: SizedBox(
+                width: 4000,
+                child: Text(texte, key: const Key('phrase'), softWrap: false),
+              ),
+            ),
+          ),
+        );
+        final p = t.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(const Key('phrase')),
+            matching: find.byType(RichText),
+          ),
+        );
+        double gauche(String mot) {
+          final i = texte.indexOf(mot);
+          return p
+              .getBoxesForSelection(
+                TextSelection(baseOffset: i, extentOffset: i + mot.length),
+              )
+              .first
+              .left;
+        }
+
+        expect(gauche('لا'), greaterThan(gauche('CarGo')));
+        expect(gauche('CarGo'), greaterThan(gauche('الوصول')));
       },
     );
 

@@ -57,15 +57,25 @@ Future<void> changerLangue(Langue langue) async {
   }
 }
 
+/// Marques Unicode U+2067 et U+2069 : début et fin d'un passage « isolé, de
+/// droite à gauche ».
+final debutDroiteAGauche = String.fromCharCode(0x2067);
+final finDroiteAGauche = String.fromCharCode(0x2069);
+
 /// Traduit [francais] dans la langue choisie (le texte français sert de clé).
 /// Les `{nom}` sont remplacés par [valeurs].
+///
+/// En arabe, le texte traduit est entouré des marques « de droite à gauche » :
+/// l'écran reste de gauche à droite (voir cadreLangue), mais la phrase se lit
+/// bien de droite à gauche, même avec « CarGo » ou des chiffres.
 String tr(String francais, [Map<String, Object?> valeurs = const {}]) {
   final t = traductions[francais];
+  final arabe = langueApp.value == Langue.arabe && t != null;
   var texte = switch (langueApp.value) {
     Langue.francais => francais,
     Langue.anglais => t?.$1 ?? francais,
     Langue.arabe => t?.$2 ?? francais,
   };
   valeurs.forEach((cle, v) => texte = texte.replaceAll('{$cle}', '$v'));
-  return texte;
+  return arabe ? '$debutDroiteAGauche$texte$finDroiteAGauche' : texte;
 }
