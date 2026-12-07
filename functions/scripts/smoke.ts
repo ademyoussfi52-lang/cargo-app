@@ -97,6 +97,32 @@ async function main() {
   if (moi.id !== profil.id) throw new Error("profilPublic sans id doit renvoyer son propre profil");
   console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
 
+  // Recherche par gouvernorat : Ghazala → Sahline est trouvé depuis SUP'COM → Monastir (Ariana → Monastir),
+  // mais pas depuis Tunis centre → Monastir (gouvernorat de Tunis).
+  const ghazala = { adresse: "Cité El Ghazala", latitude: 36.895, longitude: 10.183 };
+  const sahline = { adresse: "Sahline", latitude: 35.7517, longitude: 10.7116 };
+  const monastir = { adresse: "Monastir", latitude: 35.7643, longitude: 10.8113 };
+  const { id: versMonastir } = await appel(conducteur, "publierTrajet", { ...trajet, depart: ghazala, arrivee: sahline });
+  const memeGouvernorat = await appel(passager, "rechercherTrajets", { depart: arrivee, arrivee: monastir });
+  if (!memeGouvernorat.some((t: any) => t.id === versMonastir)) throw new Error("recherche par gouvernorat : Ghazala → Sahline introuvable");
+  const autreGouvernorat = await appel(passager, "rechercherTrajets", { depart, arrivee: monastir });
+  if (autreGouvernorat.some((t: any) => t.id === versMonastir)) throw new Error("recherche par gouvernorat : trouvé depuis Tunis");
+  console.log("✓ rechercherTrajets par gouvernorat (SUP'COM → Monastir trouve Ghazala → Sahline)");
+
+  // Dans un seul gouvernorat, on compare les délégations : Sakiet Ezzit → Menzel Chaker trouve
+  // un autre trajet entre ces deux délégations, mais pas Sfax centre → Agareb (aussi dans Sfax).
+  const sakiet = { adresse: "Sakiet Ezzit", latitude: 34.8, longitude: 10.76 };
+  const sakietNord = { adresse: "Sakiet Ezzit, route de Tunis", latitude: 34.815, longitude: 10.745 };
+  const menzelChaker = { adresse: "Menzel Chaker", latitude: 34.96, longitude: 10.37 };
+  const sfaxCentre = { adresse: "Sfax centre", latitude: 34.7406, longitude: 10.7603 };
+  const agareb = { adresse: "Agareb", latitude: 34.74, longitude: 10.53 };
+  const { id: memeDelegation } = await appel(conducteur, "publierTrajet", { ...trajet, depart: sakietNord, arrivee: menzelChaker });
+  const { id: autreDelegation } = await appel(conducteur, "publierTrajet", { ...trajet, depart: sfaxCentre, arrivee: agareb });
+  const dansSfax = await appel(passager, "rechercherTrajets", { depart: sakiet, arrivee: menzelChaker });
+  if (!dansSfax.some((t: any) => t.id === memeDelegation)) throw new Error("recherche par délégation : Sakiet Ezzit → Menzel Chaker introuvable");
+  if (dansSfax.some((t: any) => t.id === autreDelegation)) throw new Error("recherche par délégation : Sfax centre → Agareb ne doit pas sortir");
+  console.log("✓ rechercherTrajets par délégation (dans Sfax : Sakiet Ezzit → Menzel Chaker seulement)");
+
   await motDePasseOublie();
   await emailAvecLogo();
   console.log("\nTOUT FONCTIONNE ✅");
