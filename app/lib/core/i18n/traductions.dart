@@ -55,11 +55,6 @@ const Map<String, (String, String)> traductions = {
     'Read the terms of use',
     'اقرأ شروط الاستخدام',
   ),
-  'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.':
-      (
-        'One account to ride as a passenger and offer your trips as a driver.',
-        'حساب واحد للسفر كراكب ولعرض رحلاتك كسائق.',
-      ),
   'Prénom': ('First name', 'الاسم'),
   'Nom': ('Last name', 'اللقب'),
   'prénom': ('first name', 'الاسم'),

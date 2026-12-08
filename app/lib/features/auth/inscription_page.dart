@@ -135,18 +135,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
                         tr('Créer un compte'),
                         style: CargoTheme.display(30),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        tr(
-                          'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.',
-                        ),
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: CargoColors.text2,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       ChampCargo(
                         label: tr('Prénom'),
                         controller: _prenom,

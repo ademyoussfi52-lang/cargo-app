@@ -302,6 +302,12 @@ void main() {
       },
     );
 
+    testWidgets("plus de phrase « Un seul compte… » sous le titre", (t) async {
+      await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
+      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.textContaining('Un seul compte'), findsNothing);
+    });
+
     testWidgets('toucher la phrase coche aussi la case', (t) async {
       await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
       const phrase =
