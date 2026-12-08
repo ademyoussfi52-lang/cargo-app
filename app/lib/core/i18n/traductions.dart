@@ -47,6 +47,14 @@ const Map<String, (String, String)> traductions = {
     "By continuing, you accept CarGo's terms of use.",
     'بالمتابعة، فإنك توافق على شروط استخدام CarGo.',
   ),
+  "J'ai lu et j'accepte les conditions d'utilisation de CarGo.": (
+    "I have read and accept CarGo's terms of use.",
+    'لقد قرأت شروط استخدام CarGo وأوافق عليها.',
+  ),
+  "Lire les conditions d'utilisation": (
+    'Read the terms of use',
+    'اقرأ شروط الاستخدام',
+  ),
   'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.':
       (
         'One account to ride as a passenger and offer your trips as a driver.',
