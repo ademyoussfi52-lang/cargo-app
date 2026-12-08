@@ -130,6 +130,11 @@ class Backend {
         'commentaire': commentaire,
       });
 
+  /// Historique (menu ☰) : { passager: [demande + trajet], conducteur: [trajet + passagers] }.
+  /// Converti en `Historique` dans lib/features/menu/historique.dart.
+  Future<Map<dynamic, dynamic>> monHistorique() async =>
+      await _call('monHistorique') as Map;
+
   List<Trajet> _trajets(dynamic raw) => [
     for (final t in raw as List)
       Trajet.fromJson(Map<String, dynamic>.from(t as Map)),

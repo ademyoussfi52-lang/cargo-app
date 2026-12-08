@@ -12,6 +12,7 @@ import '../../features/menu/a_propos_page.dart';
 import '../../features/menu/aide_page.dart';
 import '../../features/menu/conditions_page.dart';
 import '../../features/menu/guide_page.dart';
+import '../../features/menu/historique_page.dart';
 import '../../features/menu/menu_lateral.dart';
 import '../../features/menu/parametres_page.dart';
 import '../../features/profil/profil_conducteur_page.dart';
@@ -33,6 +34,7 @@ class Routes {
   static const profil = '/profil';
   static const verification = '/verification';
   // Pages du menu ☰ (Dev C).
+  static const historique = '/historique';
   static const parametres = '/parametres';
   static const guide = '/guide';
   static const aide = '/aide';
@@ -60,6 +62,7 @@ final appRouter = GoRouter(
       builder: (_, _) => const VerificationPage(),
     ),
     GoRoute(path: Routes.parametres, builder: (_, _) => const ParametresPage()),
+    GoRoute(path: Routes.historique, builder: (_, _) => const HistoriquePage()),
     GoRoute(path: Routes.guide, builder: (_, _) => const GuidePage()),
     GoRoute(path: Routes.aide, builder: (_, _) => const AidePage()),
     GoRoute(path: Routes.aPropos, builder: (_, _) => const AProposPage()),

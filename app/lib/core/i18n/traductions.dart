@@ -724,6 +724,34 @@ const Map<String, (String, String)> traductions = {
         'These terms may change. By continuing to use CarGo, you accept the latest version.',
         'قد تتغيّر هذه الشروط. باستمرارك في استعمال CarGo، فإنك توافق على آخر نسخة منها.',
       ),
+  // Historique (menu ☰)
+  'Historique': ('History', 'السجل'),
+  'Historique indisponible': ('History unavailable', 'السجل غير متاح'),
+  'Hier': ('Yesterday', 'أمس'),
+  'En attente': ('Pending', 'قيد الانتظار'),
+  'Terminé': ('Completed', 'منتهية'),
+  'À venir': ('Upcoming', 'قادمة'),
+  'Prix': ('Price', 'السعر'),
+  'Passagers': ('Passengers', 'الركاب'),
+  'Aucun passager': ('No passengers', 'لا يوجد ركاب'),
+  '1 passager': ('1 passenger', 'راكب واحد'),
+  '{n} passagers': ('{n} passengers', '{n} ركاب'),
+  'Aucun trajet comme passager': (
+    'No rides as a passenger',
+    'لا توجد رحلات كراكب',
+  ),
+  'Vos demandes de trajet, acceptées ou refusées, apparaîtront ici.': (
+    'Your ride requests, accepted or declined, will appear here.',
+    'ستظهر هنا طلبات رحلاتك، المقبولة أو المرفوضة.',
+  ),
+  'Aucun trajet comme conducteur': (
+    'No rides as a driver',
+    'لا توجد رحلات كسائق',
+  ),
+  'Les trajets que vous publiez apparaîtront ici, avec vos passagers.': (
+    'The rides you publish will appear here, with your passengers.',
+    'ستظهر هنا الرحلات التي تنشرها، مع ركابك.',
+  ),
   'En utilisant CarGo, vous acceptez ces conditions.': (
     'By using CarGo, you accept these terms.',
     'باستعمالك CarGo، فإنك توافق على هذه الشروط.',

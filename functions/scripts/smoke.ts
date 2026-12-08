@@ -103,6 +103,29 @@ async function main() {
   const moi = await appel(conducteur, "profilPublic");
   if (moi.id !== profil.id) throw new Error("profilPublic sans id doit renvoyer son propre profil");
   console.log(`✓ profilPublic : ${pub.nbTrajets} trajet, avis de « ${pub.avis[0].auteur} »`);
+  // Historique (menu ☰) : le passager voit sa demande acceptée ET celle refusée,
+  // le conducteur voit ses trajets avec les passagers acceptés.
+  const { id: trajetRefuse } = await appel(conducteur, "publierTrajet", { ...trajet, dateHeure: dans(5) });
+  const { id: demandeRefusee } = await appel(passager, "creerDemande", { trajetId: trajetRefuse, modePaiement: "CARTE" });
+  await appel(conducteur, "refuserDemande", { demandeId: demandeRefusee });
+  const histPassager = await appel(passager, "monHistorique");
+  const statutDe = (id: string) => histPassager.passager.find((x: any) => x.id === id)?.statut;
+  if (statutDe(demandeId) !== "ACCEPTEE" || statutDe(demandeRefusee) !== "REFUSEE") {
+    throw new Error(`monHistorique (passager) inattendu : ${JSON.stringify(histPassager.passager)}`);
+  }
+  if (!histPassager.passager.every((x: any) => x.trajet?.conducteurNom && x.trajet?.depart?.adresse)) {
+    throw new Error("monHistorique (passager) : trajet incomplet");
+  }
+  if (histPassager.conducteur.length !== 0) throw new Error("monHistorique : le passager n'a publié aucun trajet");
+  const histConducteur = await appel(conducteur, "monHistorique");
+  const conduit = histConducteur.conducteur.find((t: any) => t.id === trajetId);
+  if (conduit?.passagers?.length !== 1 || conduit.passagers[0].nom !== "Passager Test") {
+    throw new Error(`monHistorique (conducteur) sans son passager : ${JSON.stringify(conduit)}`);
+  }
+  if (histConducteur.conducteur.find((t: any) => t.id === trajetRefuse)?.passagers?.length !== 0) {
+    throw new Error("monHistorique (conducteur) : un passager refusé ne doit pas apparaître");
+  }
+  console.log(`✓ monHistorique : passager ${histPassager.passager.length} demande(s) dont 1 refusée, conducteur ${histConducteur.conducteur.length} trajet(s)`);
 
   // Recherche par gouvernorat : Ghazala → Sahline est trouvé depuis SUP'COM → Monastir (Ariana → Monastir),
   // mais pas depuis Tunis centre → Monastir (gouvernorat de Tunis).

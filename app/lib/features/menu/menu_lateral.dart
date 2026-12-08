@@ -158,6 +158,12 @@ class MenuLateral extends StatelessWidget {
                       ],
                     ),
                     _Rubrique(
+                      cle: 'menu-historique',
+                      icone: Icons.history_rounded,
+                      titre: tr('Historique'),
+                      onTap: () => aller(Routes.historique),
+                    ),
+                    _Rubrique(
                       cle: 'menu-parametres',
                       icone: Icons.settings_outlined,
                       titre: tr('Paramètres'),
