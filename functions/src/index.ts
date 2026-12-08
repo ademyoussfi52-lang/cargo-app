@@ -9,3 +9,4 @@ export { demanderNouveauMotDePasse, pageNouveauMotDePasse } from "./mot-de-passe
 export { publierTrajet, listerOffres, rechercherTrajets, trajetParId } from "./trajets"; // Dev B
 export { creerDemande, demandesRecues, accepterDemande, refuserDemande } from "./demandes"; // Dev C
 export { creerAvis } from "./avis"; // Dev C
+export { monHistorique } from "./historique"; // Dev C

@@ -11,6 +11,8 @@ import 'package:cargo/features/menu/a_propos_page.dart';
 import 'package:cargo/features/menu/aide_page.dart';
 import 'package:cargo/features/menu/conditions_page.dart';
 import 'package:cargo/features/menu/guide_page.dart';
+import 'package:cargo/features/menu/historique.dart';
+import 'package:cargo/features/menu/historique_page.dart';
 import 'package:cargo/features/menu/menu_lateral.dart';
 import 'package:cargo/features/menu/parametres_page.dart';
 import 'package:cargo/features/menu/preferences.dart';
@@ -50,6 +52,11 @@ Widget _app({
       ),
       GoRoute(path: Routes.guide, builder: (_, _) => const GuidePage()),
       GoRoute(path: Routes.aide, builder: (_, _) => const AidePage()),
+      GoRoute(
+        path: Routes.historique,
+        builder: (_, _) =>
+            HistoriquePage(chargeur: () async => const Historique()),
+      ),
       GoRoute(path: Routes.aPropos, builder: (_, _) => const AProposPage()),
       GoRoute(
         path: Routes.conditions,
@@ -95,6 +102,7 @@ void main() {
       expect(find.byType(Drawer), findsOneWidget);
       for (final texte in [
         'Mon profil',
+        'Historique',
         'Paramètres',
         'Comment utiliser CarGo',
         'Aide et questions',
@@ -118,6 +126,7 @@ void main() {
       await grandEcran(t);
       await t.pumpWidget(_app());
       for (final (rubrique, titre) in [
+        ('menu-historique', 'Historique'),
         ('menu-parametres', 'Paramètres'),
         ('menu-guide', 'Comment utiliser CarGo'),
         ('menu-aide', 'Aide et questions'),
@@ -393,6 +402,7 @@ void main() {
         restes.addAll(nonTraduits(t, langue, 'menu ☰'));
 
         for (final route in [
+          Routes.historique,
           Routes.parametres,
           Routes.guide,
           Routes.aide,
