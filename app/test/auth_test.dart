@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cargo/core/widgets/cargo_widgets.dart';
 import 'package:cargo/core/widgets/verre_liquide.dart';
 
 /// Faux service : enregistre les appels, peut simuler une erreur.
@@ -58,6 +59,10 @@ Widget _app(Widget page) {
       GoRoute(
         path: '/mot-de-passe-oublie',
         builder: (_, _) => const Scaffold(body: Text('OUBLI')),
+      ),
+      GoRoute(
+        path: '/conditions',
+        builder: (_, _) => const Scaffold(body: Text('CONDITIONS')),
       ),
     ],
   );
@@ -236,10 +241,13 @@ void main() {
 
   group('InscriptionPage', () {
     // Champs : 0 prénom, 1 nom, 2 téléphone, 3 e-mail, 4 mot de passe, 5 confirmation.
+    final caseConditions = find.byKey(const Key('accepter-conditions'));
+
     Future<void> remplir(
       WidgetTester t, {
       String email = 'adem@exemple.tn',
       String confirmation = 'secret1',
+      bool accepter = true,
     }) async {
       final champs = find.byType(TextField);
       await t.enterText(champs.at(0), 'Adem');
@@ -248,12 +256,78 @@ void main() {
       await t.enterText(champs.at(3), email);
       await t.enterText(champs.at(4), 'secret1');
       await t.enterText(champs.at(5), confirmation);
+      if (accepter) {
+        await t.ensureVisible(caseConditions);
+        await t.tap(caseConditions);
+        await t.pump();
+      }
     }
 
     Future<void> creer(WidgetTester t) async {
       await t.ensureVisible(find.text('Créer mon compte'));
       await t.tap(find.text('Créer mon compte'));
     }
+
+    /// Le bouton « Créer mon compte » est-il cliquable ?
+    bool boutonActif(WidgetTester t) =>
+        t
+            .widget<CargoButton>(
+              find.widgetWithText(CargoButton, 'Créer mon compte'),
+            )
+            .onPressed !=
+        null;
+
+    testWidgets(
+      'le bouton reste grisé tant que les conditions ne sont pas acceptées',
+      (t) async {
+        final auth = FauxAuth();
+        await t.pumpWidget(_app(InscriptionPage(auth: auth)));
+        await remplir(t, accepter: false);
+        expect(boutonActif(t), isFalse);
+
+        // Toucher le bouton grisé ou « Terminé » au clavier : rien n'est envoyé.
+        await creer(t);
+        await t.testTextInput.receiveAction(TextInputAction.done);
+        await t.pumpAndSettle();
+        expect(auth.appels, isEmpty);
+
+        await t.tap(caseConditions);
+        await t.pump();
+        expect(boutonActif(t), isTrue);
+
+        // Décocher la case grise le bouton à nouveau.
+        await t.tap(caseConditions);
+        await t.pump();
+        expect(boutonActif(t), isFalse);
+      },
+    );
+
+    testWidgets("plus de phrase « Un seul compte… » sous le titre", (t) async {
+      await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
+      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.textContaining('Un seul compte'), findsNothing);
+    });
+
+    testWidgets('toucher la phrase coche aussi la case', (t) async {
+      await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
+      const phrase =
+          "J'ai lu et j'accepte les conditions d'utilisation de CarGo.";
+      await t.ensureVisible(find.text(phrase));
+      await t.tap(find.text(phrase));
+      await t.pump();
+      expect(t.widget<Checkbox>(caseConditions).value, isTrue);
+    });
+
+    testWidgets("« Lire les conditions d'utilisation » ouvre la page", (
+      t,
+    ) async {
+      await t.pumpWidget(_app(InscriptionPage(auth: FauxAuth())));
+      final lien = find.text("Lire les conditions d'utilisation");
+      await t.ensureVisible(lien);
+      await t.tap(lien);
+      await t.pumpAndSettle();
+      expect(find.text('CONDITIONS'), findsOneWidget);
+    });
 
     testWidgets('mots de passe différents refusés', (t) async {
       final auth = FauxAuth();

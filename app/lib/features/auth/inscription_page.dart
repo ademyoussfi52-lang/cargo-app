@@ -33,6 +33,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
   bool _chargement = false;
   bool _dejaEnvoye = false;
 
+  /// Conditions d'utilisation lues et acceptées : sinon le bouton reste grisé.
+  bool _conditionsAcceptees = false;
+
   AuthService get _auth => widget.auth ?? AuthService.instance;
 
   @override
@@ -51,6 +54,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
   }
 
   Future<void> _creer() async {
+    if (!_conditionsAcceptees) return; // aussi pour « Terminé » au clavier
     setState(() => _dejaEnvoye = true);
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -131,18 +135,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
                         tr('Créer un compte'),
                         style: CargoTheme.display(30),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        tr(
-                          'Un seul compte pour voyager comme passager et proposer vos trajets comme conducteur.',
-                        ),
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: CargoColors.text2,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       ChampCargo(
                         label: tr('Prénom'),
                         controller: _prenom,
@@ -205,11 +198,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
                             ? tr('Les mots de passe ne correspondent pas.')
                             : null,
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 20),
+                      _AccepterConditions(
+                        acceptees: _conditionsAcceptees,
+                        onChanged: (v) =>
+                            setState(() => _conditionsAcceptees = v),
+                      ),
+                      const SizedBox(height: 20),
                       CargoButton(
                         label: tr('Créer mon compte'),
                         loading: _chargement,
-                        onPressed: _creer,
+                        onPressed: _conditionsAcceptees ? _creer : null,
                       ),
                       const SizedBox(height: 18),
                       Row(
@@ -246,6 +245,71 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Case « J'ai lu et j'accepte les conditions d'utilisation » (toute la ligne
+/// est cliquable) et le lien pour les lire.
+class _AccepterConditions extends StatelessWidget {
+  const _AccepterConditions({required this.acceptees, required this.onChanged});
+
+  final bool acceptees;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onChanged(!acceptees),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Checkbox(
+                  key: const Key('accepter-conditions'),
+                  value: acceptees,
+                  onChanged: (v) => onChanged(v ?? false),
+                  activeColor: CargoColors.go,
+                  checkColor: CargoColors.bg,
+                  side: const BorderSide(color: CargoColors.muted, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    tr(
+                      "J'ai lu et j'accepte les conditions d'utilisation de CarGo.",
+                    ),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: CargoColors.text2,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: CargoColors.go,
+            minimumSize: const Size(48, 44),
+          ),
+          onPressed: () => context.push(Routes.conditions),
+          icon: const Icon(Icons.gavel_rounded, size: 18),
+          label: Text(
+            tr("Lire les conditions d'utilisation"),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }
