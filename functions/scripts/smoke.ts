@@ -154,6 +154,7 @@ async function main() {
   console.log("✓ rechercherTrajets par délégation (dans Sfax : Sakiet Ezzit → Menzel Chaker seulement)");
 
   await motDePasseOublie();
+  await suppressionDeCompte();
   await emailAvecLogo();
   console.log("\nTOUT FONCTIONNE ✅");
 }
@@ -221,6 +222,71 @@ async function motDePasseOublie() {
   if ((await seConnecter("ancien123")) !== "IDENTIFIANTS_INCORRECTS") throw new Error("l'ancien mot de passe marche encore");
   console.log("✓ nouveau mot de passe choisi via le lien, l'ancien ne marche plus");
 }
+/**
+ * Paramètres › Supprimer le compte : il faut le mot de passe ; le compte, le profil et les demandes
+ * disparaissent (la place réservée est rendue), les trajets du conducteur aussi, le numéro redevient libre.
+ */
+async function suppressionDeCompte() {
+  const suffixe = String(Date.now()).slice(-6);
+  const inscrire = async (prenom: string, tel: string) => {
+    const email = `${prenom.toLowerCase()}.${suffixe}@exemple.tn`;
+    const r = await appelPublic("inscription", { prenom, nom: "Suppression", telephone: tel, email, motDePasse: "secret123" });
+    if (r.erreur) throw new Error(`inscription : ${r.erreur}`);
+    const c = await fetch(`${AUTH}/accounts:signInWithPassword?key=demo`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: "secret123", returnSecureToken: true }),
+    });
+    return (await c.json()).idToken as string;
+  };
+  const telConducteur = `3${suffixe}1`.padEnd(8, "0");
+  const telPassager = `5${suffixe}2`.padEnd(8, "0");
+  const conducteur = await inscrire("Conducteur", telConducteur);
+  const passager = await inscrire("Passager", telPassager);
+  await appel(conducteur, "soumettreDocuments", { documents: { cinRecto: "a", cinVerso: "b", permisRecto: "c", permisVerso: "d" } });
+  const trajet = {
+    depart: { adresse: "Tunis centre", latitude: 36.8, longitude: 10.18 },
+    arrivee: { adresse: "SUP'COM", latitude: 36.8919, longitude: 10.1878 },
+    dateHeure: new Date(Date.now() + 3 * 3600_000).toISOString(), places: 3, prix: 2,
+  };
+  const { id: trajetId } = await appel(conducteur, "publierTrajet", trajet);
+  const { id: demandeId } = await appel(passager, "creerDemande", { trajetId, modePaiement: "ESPECES" });
+  await appel(conducteur, "accepterDemande", { demandeId });
+  if ((await appel(conducteur, "trajetParId", { id: trajetId })).placesLibres !== 2) throw new Error("place non réservée");
+
+  // Mauvais mot de passe : rien n'est supprimé.
+  try {
+    await appel(passager, "supprimerCompte", { motDePasse: "mauvais" });
+    throw new Error("supprimerCompte accepte un mauvais mot de passe");
+  } catch (e) {
+    if (!String(e).includes("MOT_DE_PASSE_INCORRECT")) throw e;
+  }
+  await appel(passager, "monProfil");
+  console.log("✓ supprimerCompte refuse un mauvais mot de passe");
+
+  // Le passager supprime son compte : sa demande disparaît et sa place est rendue au conducteur.
+  await appel(passager, "supprimerCompte", { motDePasse: "secret123" });
+  const connexion = await appelPublic("connexionTelephone", { telephone: telPassager, motDePasse: "secret123" });
+  if (connexion.erreur !== "IDENTIFIANTS_INCORRECTS") throw new Error("le compte supprimé peut encore se connecter");
+  if ((await appel(conducteur, "demandesRecues")).some((x: any) => x.id === demandeId)) {
+    throw new Error("la demande du compte supprimé est restée");
+  }
+  if ((await appel(conducteur, "trajetParId", { id: trajetId })).placesLibres !== 3) {
+    throw new Error("la place du passager supprimé n'a pas été rendue");
+  }
+  const reinscrit = await appelPublic("inscription", {
+    prenom: "Passager", nom: "Suppression", telephone: telPassager, email: `nouveau.${suffixe}@exemple.tn`, motDePasse: "secret123",
+  });
+  if (reinscrit.erreur) throw new Error(`le numéro du compte supprimé n'est pas libéré : ${reinscrit.erreur}`);
+  console.log("✓ supprimerCompte (passager) : compte, profil et demande effacés, place rendue, numéro libéré");
+
+  // Le conducteur supprime son compte : ses trajets disparaissent des offres.
+  await appel(conducteur, "supprimerCompte", { motDePasse: "secret123" });
+  if ((await appel(await compte(`temoin.${suffixe}@test.tn`), "listerOffres")).some((t: any) => t.id === trajetId)) {
+    throw new Error("le trajet du conducteur supprimé est encore proposé");
+  }
+  console.log("✓ supprimerCompte (conducteur) : ses trajets sont retirés");
+}
+
 main().catch((e) => { console.error("ÉCHEC ❌", e.message ?? e); process.exit(1); });
 
 /** L'e-mail « mot de passe oublié » contient le logo CarGo en image jointe (construit, pas envoyé). */

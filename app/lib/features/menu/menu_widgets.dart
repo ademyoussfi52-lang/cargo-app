@@ -143,6 +143,7 @@ class LigneReglage extends StatelessWidget {
     this.fin,
     this.onTap,
     this.couleurIcone = CargoColors.text2,
+    this.couleurTitre,
   });
 
   final IconData icone;
@@ -152,6 +153,9 @@ class LigneReglage extends StatelessWidget {
   final VoidCallback? onTap;
   final Color couleurIcone;
 
+  /// Ex. rouge pour « Supprimer le compte ». Par défaut : couleur du thème.
+  final Color? couleurTitre;
+
   @override
   Widget build(BuildContext context) {
     return ListTile(
@@ -159,7 +163,7 @@ class LigneReglage extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       leading: Icon(icone, color: couleurIcone),
-      title: Text(titre, style: const TextStyle(fontSize: 16)),
+      title: Text(titre, style: TextStyle(fontSize: 16, color: couleurTitre)),
       trailing:
           fin ??
           Row(

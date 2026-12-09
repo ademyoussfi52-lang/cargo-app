@@ -62,6 +62,10 @@ class Backend {
               as Map)['email']
           as String;
 
+  /// Supprime le compte connecté et ses données. Erreur MOT_DE_PASSE_INCORRECT si besoin.
+  Future<void> supprimerCompte(String motDePasse) =>
+      _call('supprimerCompte', {'motDePasse': motDePasse});
+
   Future<void> soumettreDocuments(Map<String, String> cheminsStorage) =>
       _call('soumettreDocuments', {'documents': cheminsStorage});
 

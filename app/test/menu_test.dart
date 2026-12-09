@@ -5,6 +5,7 @@ import 'package:cargo/core/i18n/langue.dart';
 import 'package:cargo/core/i18n/traductions.dart';
 import 'package:cargo/core/router/app_router.dart';
 import 'package:cargo/core/theme/app_theme.dart';
+import 'package:cargo/features/auth/auth_service.dart';
 import 'package:cargo/features/demandes/demande_recue.dart';
 import 'package:cargo/features/demandes/demandes_page.dart';
 import 'package:cargo/features/menu/a_propos_page.dart';
@@ -28,6 +29,7 @@ Widget _app({
   Widget? onglet,
   String depart = '/onglet',
   Future<void> Function()? deconnecter,
+  Future<void> Function(String motDePasse)? supprimerCompte,
 }) {
   Widget ecran(String texte) => Scaffold(body: Center(child: Text(texte)));
   final router = GoRouter(
@@ -48,7 +50,7 @@ Widget _app({
       ),
       GoRoute(
         path: Routes.parametres,
-        builder: (_, _) => const ParametresPage(),
+        builder: (_, _) => ParametresPage(supprimerCompte: supprimerCompte),
       ),
       GoRoute(path: Routes.guide, builder: (_, _) => const GuidePage()),
       GoRoute(path: Routes.aide, builder: (_, _) => const AidePage()),
@@ -222,6 +224,75 @@ void main() {
       await t.tap(find.text('Changer le mot de passe'));
       await t.pumpAndSettle();
       expect(find.text('OUBLI'), findsOneWidget);
+    });
+
+    group('« Supprimer le compte »', () {
+      Future<void> ouvrir(
+        WidgetTester t,
+        Future<void> Function(String) f,
+      ) async {
+        await grandEcran(t);
+        await t.pumpWidget(_app(depart: Routes.parametres, supprimerCompte: f));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('reglage-supprimer-compte')));
+        await t.pumpAndSettle();
+      }
+
+      testWidgets('demande confirmation ; « Annuler » ne supprime rien', (
+        t,
+      ) async {
+        final appels = <String>[];
+        await ouvrir(t, (m) async => appels.add(m));
+        expect(find.text('Supprimer le compte ?'), findsOneWidget);
+        expect(find.byKey(const Key('champ-mdp-suppression')), findsOneWidget);
+        await t.tap(find.text('Annuler'));
+        await t.pumpAndSettle();
+        expect(find.text('Supprimer le compte ?'), findsNothing);
+        expect(appels, isEmpty);
+      });
+
+      testWidgets('sans mot de passe, rien n\'est envoyé', (t) async {
+        final appels = <String>[];
+        await ouvrir(t, (m) async => appels.add(m));
+        await t.tap(find.byKey(const Key('bouton-confirmer-suppression')));
+        await t.pumpAndSettle();
+        expect(find.text('Entrez votre mot de passe.'), findsOneWidget);
+        expect(appels, isEmpty);
+      });
+
+      testWidgets('avec le mot de passe : supprime et revient à la connexion', (
+        t,
+      ) async {
+        final appels = <String>[];
+        await ouvrir(t, (m) async => appels.add(m));
+        await t.enterText(
+          find.byKey(const Key('champ-mdp-suppression')),
+          'cargo2026',
+        );
+        await t.tap(find.byKey(const Key('bouton-confirmer-suppression')));
+        await t.pumpAndSettle();
+        expect(appels, ['cargo2026']);
+        expect(find.text('CONNEXION'), findsOneWidget);
+        expect(find.text('Votre compte a été supprimé.'), findsOneWidget);
+      });
+
+      testWidgets('mauvais mot de passe : le message reste dans la fenêtre', (
+        t,
+      ) async {
+        await ouvrir(
+          t,
+          (_) async => throw AuthException('Mot de passe incorrect.'),
+        );
+        await t.enterText(
+          find.byKey(const Key('champ-mdp-suppression')),
+          'mauvais',
+        );
+        await t.tap(find.byKey(const Key('bouton-confirmer-suppression')));
+        await t.pumpAndSettle();
+        expect(find.text('Mot de passe incorrect.'), findsOneWidget);
+        expect(find.text('Supprimer le compte ?'), findsOneWidget);
+        expect(find.text('CONNEXION'), findsNothing);
+      });
     });
 
     test('la version affichée est celle du pubspec', () {
