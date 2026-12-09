@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cargo/core/theme/app_theme.dart';
 import 'package:cargo/core/widgets/cargo_widgets.dart';
 import 'package:cargo/core/widgets/verre_liquide.dart';
 
@@ -229,6 +230,14 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Numéro ou mot de passe incorrect.'), findsOneWidget);
       expect(find.text('ACCUEIL'), findsNothing);
+      // Petite fenêtre rouge bien lisible : fond rouge, texte blanc, icône d'erreur.
+      final fenetre = t.widget<SnackBar>(find.byType(SnackBar));
+      expect(fenetre.backgroundColor, CargoColors.danger);
+      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      final texte = t.widget<Text>(
+        find.text('Numéro ou mot de passe incorrect.'),
+      );
+      expect(texte.style?.color, Colors.white);
     });
 
     testWidgets('« Créer un compte » ouvre l\'inscription', (t) async {
