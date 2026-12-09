@@ -11,10 +11,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import 'trouver_pc.dart';
+
 const bool kEmulateurs = bool.fromEnvironment('EMULATEURS');
 
 /// Hôte des émulateurs : l'émulateur Android voit le PC via 10.0.2.2.
-/// Sur un vrai téléphone : `--dart-define=EMULATEURS_HOTE=<IP du PC>`
+/// Sur un vrai téléphone : `--dart-define=EMULATEURS_HOTE=<IP du PC>` ; au démarrage, l'app
+/// cherche quand même le PC sur son réseau (voir trouver_pc.dart), car l'adresse change.
 String get hoteEmulateurs {
   const h = String.fromEnvironment('EMULATEURS_HOTE');
   if (h.isNotEmpty) return h;
@@ -34,7 +37,8 @@ const demoOptions = FirebaseOptions(
 );
 
 Future<void> brancherEmulateurs() async {
-  final h = hoteEmulateurs;
+  const surVraiTelephone = String.fromEnvironment('EMULATEURS_HOTE') != '';
+  final h = surVraiTelephone ? await trouverPc(hoteEmulateurs) : hoteEmulateurs;
   await FirebaseAuth.instance.useAuthEmulator(h, 9099);
   FirebaseFunctions.instanceFor(region: 'europe-west1')
       .useFunctionsEmulator(h, 5001);
