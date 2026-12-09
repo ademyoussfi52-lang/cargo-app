@@ -11,6 +11,7 @@ import '../../core/widgets/cargo_widgets.dart';
 import 'auth_service.dart';
 import 'validateurs.dart';
 import 'widgets/champ_cargo.dart';
+import 'widgets/message_erreur.dart';
 
 class InscriptionPage extends StatefulWidget {
   const InscriptionPage({super.key, this.auth});
@@ -88,16 +89,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
   }
 
   void _erreur(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: CargoColors.surface2,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (mounted) afficherErreur(context, message);
   }
 
   void _retour() =>

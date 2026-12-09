@@ -13,6 +13,7 @@ import 'auth_service.dart';
 import 'validateurs.dart';
 import 'widgets/champ_cargo.dart';
 import '../../core/widgets/verre_liquide.dart';
+import 'widgets/message_erreur.dart';
 
 class MotDePasseOubliePage extends StatefulWidget {
   const MotDePasseOubliePage({super.key, this.auth});
@@ -60,16 +61,7 @@ class _MotDePasseOubliePageState extends State<MotDePasseOubliePage> {
   }
 
   void _erreur(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: CargoColors.surface2,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (mounted) afficherErreur(context, message);
   }
 
   void _retour() =>

@@ -12,6 +12,7 @@ import 'auth_service.dart';
 import 'validateurs.dart';
 import 'widgets/champ_cargo.dart';
 import 'widgets/logo_cargo.dart';
+import 'widgets/message_erreur.dart';
 
 class ConnexionPage extends StatefulWidget {
   const ConnexionPage({super.key, this.auth});
@@ -60,16 +61,7 @@ class _ConnexionPageState extends State<ConnexionPage> {
   }
 
   void _erreur(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: CargoColors.surface2,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (mounted) afficherErreur(context, message);
   }
 
   @override
