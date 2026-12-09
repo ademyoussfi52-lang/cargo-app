@@ -558,6 +558,20 @@ const Map<String, (String, String)> traductions = {
   'Notifications': ('Notifications', 'الإشعارات'),
   'Compte': ('Account', 'الحساب'),
   'Changer le mot de passe': ('Change password', 'تغيير كلمة المرور'),
+  'Supprimer le compte': ('Delete account', 'حذف الحساب'),
+  'Supprimer le compte ?': ('Delete account?', 'حذف الحساب؟'),
+  'Votre profil, vos trajets, vos demandes et vos documents seront effacés définitivement. Cette action est irréversible.':
+      (
+        'Your profile, rides, requests and documents will be permanently erased. This cannot be undone.',
+        'سيتم حذف ملفك الشخصي ورحلاتك وطلباتك ووثائقك نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+      ),
+  'Supprimer définitivement': ('Delete permanently', 'حذف نهائي'),
+  'Annuler': ('Cancel', 'إلغاء'),
+  'Mot de passe incorrect.': ('Incorrect password.', 'كلمة المرور غير صحيحة.'),
+  'Votre compte a été supprimé.': (
+    'Your account has been deleted.',
+    'تم حذف حسابك.',
+  ),
   'À propos': ('About', 'حول التطبيق'),
   'Conducteur': ('Driver', 'سائق'),
   "Sur l'Accueil, indiquez le départ, l'arrivée et l'heure.": (

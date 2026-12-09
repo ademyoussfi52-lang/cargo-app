@@ -6,11 +6,16 @@ import '../../core/i18n/choix_langue.dart';
 import '../../core/i18n/langue.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../auth/auth_service.dart';
 import 'menu_widgets.dart';
 import 'preferences.dart';
+import 'supprimer_compte.dart';
 
 class ParametresPage extends StatefulWidget {
-  const ParametresPage({super.key});
+  const ParametresPage({super.key, this.supprimerCompte});
+
+  /// Suppression du compte (tests). Par défaut : [AuthService].
+  final Future<void> Function(String motDePasse)? supprimerCompte;
 
   @override
   State<ParametresPage> createState() => _ParametresPageState();
@@ -30,6 +35,21 @@ class _ParametresPageState extends State<ParametresPage> {
   void _changerNotifications(bool v) {
     setState(() => _notifications = v);
     enregistrerNotifications(v);
+  }
+
+  /// Confirmation (mot de passe), puis retour à la connexion.
+  Future<void> _supprimerCompte() async {
+    final routeur = GoRouter.of(context);
+    final messages = ScaffoldMessenger.of(context);
+    final supprime = await showSupprimerCompte(
+      context,
+      widget.supprimerCompte ?? AuthService.instance.supprimerCompte,
+    );
+    if (!supprime) return;
+    routeur.go(Routes.connexion);
+    messages.showSnackBar(
+      SnackBar(content: Text(tr('Votre compte a été supprimé.'))),
+    );
   }
 
   @override
@@ -78,6 +98,14 @@ class _ParametresPageState extends State<ParametresPage> {
               icone: Icons.key_outlined,
               titre: tr('Changer le mot de passe'),
               onTap: () => context.push(Routes.motDePasseOublie),
+            ),
+            LigneReglage(
+              key: const Key('reglage-supprimer-compte'),
+              icone: Icons.delete_forever_outlined,
+              couleurIcone: CargoColors.danger,
+              couleurTitre: CargoColors.danger,
+              titre: tr('Supprimer le compte'),
+              onTap: _supprimerCompte,
             ),
           ],
         ),

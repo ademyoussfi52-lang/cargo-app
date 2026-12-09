@@ -61,6 +61,7 @@ class AuthService {
       'Trop de tentatives. Réessayez dans quelques minutes.',
     ),
     'ENVOI_IMPOSSIBLE' => tr('Une erreur est survenue. Réessayez.'),
+    'MOT_DE_PASSE_INCORRECT' => tr('Mot de passe incorrect.'),
     _ => tr('Une erreur est survenue ({code}).', {'code': code}),
   };
 
@@ -208,4 +209,15 @@ class AuthService {
   }
 
   Future<void> deconnecter() => _auth.signOut();
+
+  /// Supprime le compte connecté et toutes ses données (le mot de passe est redemandé),
+  /// puis ferme la session.
+  Future<void> supprimerCompte(String motDePasse) async {
+    try {
+      await _avecDelai(Backend.instance.supprimerCompte(motDePasse));
+    } on FirebaseFunctionsException catch (e) {
+      throw _depuisServeur(e);
+    }
+    await _auth.signOut();
+  }
 }

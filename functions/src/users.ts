@@ -1,7 +1,10 @@
 // Responsable : Dev A (Adem) — Auth, profil, vérification CIN + permis.
 import { getAuth, UserRecord } from "firebase-admin/auth";
+import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { COL, db, opts, uid } from "./db";
+import { notifier } from "./notifications";
+import { _id as _idTrajet } from "./trajets";
 
 // ---------- Compte : inscription avec e-mail, connexion par numéro, mot de passe oublié
 // Le compte Firebase Auth porte la vraie adresse e-mail : Firebase envoie lui-même (gratuitement)
@@ -108,6 +111,61 @@ export const connexionTelephone = onCall(opts, async (req) => {
   return { jeton: await getAuth().createCustomToken(compte.uid) };
 });
 // Mot de passe oublié : voir mot-de-passe.ts.
+
+/**
+ * Paramètres › Supprimer le compte (le mot de passe est redemandé). Efface pour de bon :
+ * - ses demandes de passager (place rendue et conducteur prévenu si le trajet est à venir) ;
+ * - ses trajets de conducteur avec leurs demandes et leurs avis (passagers prévenus si à venir) ;
+ * - ses documents (et leurs photos), ses notifications, son profil, puis son compte Firebase.
+ * Les avis qu'il a laissés restent, signés « Passager » : la note des conducteurs ne change pas.
+ */
+export const supprimerCompte = onCall(opts, async (req) => {
+  const id = uid(req);
+  const compte = await getAuth().getUser(id).catch(() => null);
+  if (!compte?.email) throw new HttpsError("not-found", "COMPTE_INTROUVABLE");
+  const verif = await apiAuth("accounts:signInWithPassword", {
+    email: compte.email, password: String(req.data?.motDePasse ?? ""), returnSecureToken: false,
+  });
+  if (!verif.ok) {
+    if (verif.erreur.startsWith("TOO_MANY_ATTEMPTS")) throw new HttpsError("resource-exhausted", "TROP_DE_TENTATIVES");
+    throw new HttpsError("permission-denied", "MOT_DE_PASSE_INCORRECT");
+  }
+
+  const d = await db();
+  const maintenant = new Date();
+
+  // Passager : chaque place réservée sur un trajet à venir est rendue au conducteur.
+  const acceptees = await d.collection(COL.demandes).find({ passagerId: id, statut: "ACCEPTEE" }).toArray();
+  for (const x of acceptees) {
+    const r = await d.collection(COL.trajets).updateOne(
+      { _id: _idTrajet(x.trajetId), dateHeure: { $gte: maintenant } }, { $inc: { placesLibres: 1 } });
+    if (r.modifiedCount) {
+      await notifier(x.conducteurId, "Place libérée", "Un passager a supprimé son compte : sa place est de nouveau libre.");
+    }
+  }
+  await d.collection(COL.demandes).deleteMany({ passagerId: id });
+
+  // Conducteur : ses trajets disparaissent ; les passagers d'un trajet à venir sont prévenus.
+  const trajets = await d.collection(COL.trajets).find({ conducteurId: id }).toArray();
+  const ids = trajets.map((t) => String(t._id));
+  const aVenir = new Set(trajets.filter((t) => new Date(t.dateHeure) >= maintenant).map((t) => String(t._id)));
+  const concernes = await d.collection(COL.demandes)
+    .find({ trajetId: { $in: [...aVenir] }, statut: { $in: ["EN_ATTENTE", "ACCEPTEE"] } }).toArray();
+  for (const passagerId of new Set(concernes.map((x) => x.passagerId))) {
+    await notifier(passagerId, "Trajet annulé", "Le conducteur a supprimé son compte : son trajet est annulé.");
+  }
+  await d.collection(COL.demandes).deleteMany({ trajetId: { $in: ids } });
+  await d.collection(COL.avis).deleteMany({ trajetId: { $in: ids } });
+  await d.collection(COL.trajets).deleteMany({ conducteurId: id });
+
+  await d.collection(COL.documents).deleteMany({ conducteurId: id });
+  // Photos CIN/permis : une erreur ici (aucun fichier, Storage absent) n'empêche pas la suppression.
+  await (async () => getStorage().bucket().deleteFiles({ prefix: `documents/${id}/` }))().catch(() => undefined);
+  await d.collection(COL.notifications).deleteMany({ utilisateurId: id });
+  await d.collection(COL.utilisateurs).deleteOne({ _id: id as never });
+  await getAuth().deleteUser(id);
+  return { ok: true };
+});
 
 export const creerProfil = onCall(opts, async (req) => {
   const id = uid(req);
