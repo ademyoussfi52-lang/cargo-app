@@ -1,5 +1,5 @@
 import 'package:cargo/features/trajets/serveur_trajets.dart';
-import 'package:cargo/models/lieu.dart';
+import 'package:cargo/models/models.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,5 +111,51 @@ void main() {
         );
       },
     );
+  });
+
+  group('offresVisibles', () {
+    Trajet offre(String id, DateTime date, {double note = 4, int places = 2}) =>
+        Trajet(
+          id: id,
+          conducteurId: 'c-$id',
+          conducteurNom: id,
+          conducteurNote: note,
+          conducteurNbAvis: 3,
+          depart: _tunis,
+          arrivee: _supcom,
+          dateHeure: date,
+          placesLibres: places,
+          prixParPlace: 3,
+          statut: StatutTrajet.publie,
+        );
+
+    List<String> ids(List<Trajet> t) => [for (final o in t) o.id];
+
+    test('trie par jour, puis par note, puis par heure', () {
+      final offres = [
+        offre('demain-5', DateTime(2026, 12, 8, 8), note: 5),
+        offre('auj-3-tot', DateTime(2026, 12, 7, 18), note: 3),
+        offre('auj-5', DateTime(2026, 12, 7, 21), note: 5),
+        offre('auj-3-tard', DateTime(2026, 12, 7, 20), note: 3),
+        offre('demain-2', DateTime(2026, 12, 8, 7), note: 2),
+      ];
+      expect(ids(offresVisibles(offres, maintenant: maintenant)), [
+        'auj-5',
+        'auj-3-tot',
+        'auj-3-tard',
+        'demain-5',
+        'demain-2',
+      ]);
+    });
+
+    test('masque les trajets déjà partis et les trajets complets', () {
+      final offres = [
+        offre('parti', DateTime(2026, 12, 7, 17), note: 5),
+        offre('maintenant', maintenant),
+        offre('complet', DateTime(2026, 12, 7, 19), places: 0),
+        offre('ok', DateTime(2026, 12, 7, 19)),
+      ];
+      expect(ids(offresVisibles(offres, maintenant: maintenant)), ['ok']);
+    });
   });
 }

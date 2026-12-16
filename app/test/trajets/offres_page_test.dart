@@ -22,15 +22,21 @@ const _supcom = Lieu(
   longitude: 10.1875,
 );
 
-Trajet _offre(String id, String nom, {int minutes = 60}) => Trajet(
+Trajet _offre(
+  String id,
+  String nom, {
+  int minutes = 60,
+  double note = 4.5,
+  DateTime? date,
+}) => Trajet(
   id: id,
   conducteurId: 'conducteur-$id',
   conducteurNom: nom,
-  conducteurNote: 4.5,
+  conducteurNote: note,
   conducteurNbAvis: 10,
   depart: _arianaCentre,
   arrivee: _supcom,
-  dateHeure: DateTime.now().add(Duration(minutes: minutes)),
+  dateHeure: date ?? DateTime.now().add(Duration(minutes: minutes)),
   placesLibres: 3,
   prixParPlace: 3,
   statut: StatutTrajet.publie,
@@ -53,6 +59,7 @@ Future<void> monterOffres(
   ChargeurOffres? charger,
   RechercheurOffres? rechercher,
   bool attendre = true,
+  DateTime Function()? horloge,
 }) async {
   // Grand écran : la police de test (carrés) rend les cartes très hautes,
   // et la liste ne construit que les cartes visibles.
@@ -73,6 +80,7 @@ Future<void> monterOffres(
           rechercherOffres: rechercher ?? (_, _) async => rechercheServeurTest,
           afficherCarte: false,
           chargerItineraire: (_, _) async => null,
+          horloge: horloge ?? DateTime.now,
         ),
       ),
       GoRoute(path: Routes.accueil, builder: (_, _) => const Text('Accueil')),
@@ -432,5 +440,59 @@ void main() {
     await monterOffres(tester);
 
     expect(margeBasListe(tester), greaterThanOrEqualTo(100));
+  });
+
+  // Ordre attendu par les passagers : le jour le plus proche d'abord, puis le
+  // conducteur le mieux noté ; un trajet déjà parti n'est jamais montré.
+  List<String> nomsAffiches(WidgetTester t) =>
+      [
+        for (final nom in ['Rania', 'Mehdi', 'Salma', 'Karim'])
+          if (find.textContaining(nom).evaluate().isNotEmpty) nom,
+      ]..sort(
+        (a, b) => t
+            .getTopLeft(find.textContaining(a).first)
+            .dy
+            .compareTo(t.getTopLeft(find.textContaining(b).first).dy),
+      );
+
+  testWidgets('Offres triées par jour puis par note, trajets passés masqués', (
+    tester,
+  ) async {
+    final maintenant = DateTime(2026, 12, 7, 9);
+    await monterOffres(
+      tester,
+      horloge: () => maintenant,
+      charger: () async => [
+        _offre('d', 'Karim', note: 5, date: DateTime(2026, 12, 8, 8)),
+        _offre('a', 'Rania', note: 3, date: DateTime(2026, 12, 7, 18)),
+        _offre('b', 'Mehdi', note: 4.8, date: DateTime(2026, 12, 7, 20)),
+        _offre('p', 'Salma', note: 5, date: DateTime(2026, 12, 7, 7)),
+      ],
+    );
+
+    expect(nomsAffiches(tester), ['Mehdi', 'Rania', 'Karim']);
+    expect(find.text('3 offres'), findsOneWidget);
+  });
+
+  testWidgets('Un trajet qui part pendant que la page est ouverte disparaît', (
+    tester,
+  ) async {
+    var maintenant = DateTime(2026, 12, 7, 9);
+    await monterOffres(
+      tester,
+      horloge: () => maintenant,
+      charger: () async => [
+        _offre('a', 'Rania', date: DateTime(2026, 12, 7, 9, 30)),
+        _offre('b', 'Mehdi', date: DateTime(2026, 12, 7, 18)),
+      ],
+    );
+    expect(nomsAffiches(tester), ['Rania', 'Mehdi']);
+
+    maintenant = DateTime(2026, 12, 7, 10);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+
+    expect(nomsAffiches(tester), ['Mehdi']);
+    expect(find.text('1 offre'), findsOneWidget);
   });
 }
