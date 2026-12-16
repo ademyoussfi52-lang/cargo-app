@@ -39,6 +39,29 @@ typedef PublieurTrajet = Future<String> Function({
   required double prix,
 });
 
+/// Offres à montrer aux passagers : seulement les trajets à venir avec au
+/// moins une place libre, triés par jour (le plus proche d'abord), puis par
+/// note du conducteur (la meilleure d'abord), puis par heure.
+List<Trajet> offresVisibles(List<Trajet> offres, {DateTime? maintenant}) {
+  final now = maintenant ?? DateTime.now();
+  final visibles = offres
+      .where((t) => t.dateHeure.isAfter(now) && t.placesLibres > 0)
+      .toList();
+  int jour(DateTime d) {
+    final l = d.toLocal();
+    return l.year * 10000 + l.month * 100 + l.day;
+  }
+
+  visibles.sort((a, b) {
+    final parJour = jour(a.dateHeure).compareTo(jour(b.dateHeure));
+    if (parJour != 0) return parJour;
+    final parNote = b.conducteurNote.compareTo(a.conducteurNote);
+    if (parNote != 0) return parNote;
+    return a.dateHeure.compareTo(b.dateHeure);
+  });
+  return visibles;
+}
+
 /// Onglet « Toutes » : trajets publiés à venir.
 Future<List<Trajet>> offresServeur() => Backend.instance.listerOffres();
 

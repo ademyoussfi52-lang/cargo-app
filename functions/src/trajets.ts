@@ -95,11 +95,29 @@ export const publierTrajet = onCall(opts, async (req) => {
 });
 
 /** Page Offres, onglet « Toutes ». */
+/** Jour calendaire en Tunisie, ex. "2026-12-16" (les serveurs tournent en UTC). */
+function jourTunis(d: Date): string {
+  return d.toLocaleDateString("fr-CA", { timeZone: "Africa/Tunis" });
+}
+
+/** Ordre des offres : par jour (le plus proche d'abord), puis note du conducteur
+ *  (la meilleure d'abord), puis heure de départ. */
+export function trierOffres<T extends { dateHeure: string; conducteurNote: number }>(offres: T[]): T[] {
+  return offres.sort((a, b) => {
+    const da = new Date(a.dateHeure), db = new Date(b.dateHeure);
+    const parJour = jourTunis(da).localeCompare(jourTunis(db));
+    if (parJour !== 0) return parJour;
+    if (b.conducteurNote !== a.conducteurNote) return b.conducteurNote - a.conducteurNote;
+    return da.getTime() - db.getTime();
+  });
+}
+
 export const listerOffres = onCall(opts, async (req) => {
   uid(req);
   const t = await (await db()).collection(COL.trajets)
-    .find({ statut: "PUBLIE", dateHeure: { $gte: new Date() } }).sort({ dateHeure: 1 }).limit(100).toArray();
-  return avecConducteur(t);
+    .find({ statut: "PUBLIE", dateHeure: { $gte: new Date() }, placesLibres: { $gt: 0 } })
+    .sort({ dateHeure: 1 }).limit(100).toArray();
+  return trierOffres(await avecConducteur(t));
 });
 
 /**
@@ -125,7 +143,7 @@ export const rechercherTrajets = onCall(opts, async (req) => {
     $or: [proches, ...memesZones(depart, arrivee)],
   }).limit(200).toArray();
   const res = await avecConducteur(t);
-  return res.sort((a, b) => b.conducteurNote - a.conducteurNote);
+  return trierOffres(res);
 });
 
 /** Filtre « même zone de départ et d'arrivée » ; vide hors de Tunisie (seuls les points proches comptent). */

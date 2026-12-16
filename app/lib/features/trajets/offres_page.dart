@@ -6,6 +6,8 @@
 // - « Toutes » : listerOffres ;
 // - « Pour mon trajet » : rechercherTrajets avec le départ / l'arrivée choisis dans l'Accueil.
 // Rechargées après une publication, une nouvelle recherche, ou en tirant la liste vers le bas.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +31,8 @@ class OffresPage extends StatefulWidget {
     this.rechercherOffres = rechercheServeur,
     this.afficherCarte = true,
     this.chargerItineraire = itineraireOsrm,
+    this.horloge = DateTime.now,
+    this.actualisation = const Duration(minutes: 1),
   });
   final bool pourMonTrajet;
 
@@ -42,13 +46,23 @@ class OffresPage extends StatefulWidget {
   final bool afficherCarte;
   final ChargeurItineraire chargerItineraire;
 
+  /// Heure actuelle : les trajets déjà partis sont masqués. Injectable pour les tests.
+  final DateTime Function() horloge;
+
+  /// Toutes les [actualisation], la liste est rechargée sans spinner et les
+  /// trajets passés disparaissent même si la page reste ouverte.
+  final Duration actualisation;
+
   @override
   State<OffresPage> createState() => _OffresPageState();
 }
 
 class _OffresPageState extends State<OffresPage> {
+  /// Liste brute du serveur ; l'écran affiche [_visibles].
   List<Trajet> _offres = const [];
+  List<Trajet> _visibles = const [];
   bool _chargement = true;
+  Timer? _minuterie;
   String? _erreur;
 
   /// Numéro du dernier chargement : une réponse plus ancienne est ignorée.
@@ -62,6 +76,18 @@ class _OffresPageState extends State<OffresPage> {
     rechercheCourante.addListener(_rechercheChange);
     offresModifiees.addListener(_charger);
     _charger();
+    _minuterie = Timer.periodic(widget.actualisation, (_) => _actualiser());
+  }
+
+  /// Masque tout de suite les trajets passés, puis recharge en silence.
+  void _actualiser() {
+    if (!mounted) return;
+    setState(_filtrer);
+    if (!_chargement && _erreur == null) _charger(silencieux: true);
+  }
+
+  void _filtrer() {
+    _visibles = offresVisibles(_offres, maintenant: widget.horloge());
   }
 
   @override
@@ -72,6 +98,7 @@ class _OffresPageState extends State<OffresPage> {
 
   @override
   void dispose() {
+    _minuterie?.cancel();
     rechercheCourante.removeListener(_rechercheChange);
     offresModifiees.removeListener(_charger);
     super.dispose();
@@ -81,22 +108,25 @@ class _OffresPageState extends State<OffresPage> {
     if (widget.pourMonTrajet) _charger();
   }
 
-  Future<void> _charger() async {
+  Future<void> _charger({bool silencieux = false}) async {
     final demande = ++_demande;
     final recherche = _recherche;
     if (widget.pourMonTrajet && recherche == null) {
       // Rien cherché depuis l'Accueil : on invite à choisir un trajet.
       setState(() {
         _offres = const [];
+        _filtrer();
         _erreur = null;
         _chargement = false;
       });
       return;
     }
-    setState(() {
-      _chargement = true;
-      _erreur = null;
-    });
+    if (!silencieux) {
+      setState(() {
+        _chargement = true;
+        _erreur = null;
+      });
+    }
     try {
       final offres = widget.pourMonTrajet
           ? await widget.rechercherOffres(recherche!.depart, recherche.arrivee)
@@ -104,10 +134,12 @@ class _OffresPageState extends State<OffresPage> {
       if (!mounted || demande != _demande) return;
       setState(() {
         _offres = offres;
+        _filtrer();
         _chargement = false;
       });
     } catch (e) {
-      if (!mounted || demande != _demande) return;
+      // Un rechargement silencieux raté garde la liste déjà affichée.
+      if (!mounted || demande != _demande || silencieux) return;
       setState(() {
         _erreur = messageErreurTrajets(e);
         _chargement = false;
@@ -162,9 +194,9 @@ class _OffresPageState extends State<OffresPage> {
               const SizedBox(height: 12),
               if (pret) ...[
                 Text(
-                  _offres.length > 1
-                      ? tr('{n} offres', {'n': _offres.length})
-                      : tr('{n} offre', {'n': _offres.length}),
+                  _visibles.length > 1
+                      ? tr('{n} offres', {'n': _visibles.length})
+                      : tr('{n} offre', {'n': _visibles.length}),
                   key: const Key('nb-offres'),
                   style: const TextStyle(color: CargoColors.muted),
                 ),
@@ -196,7 +228,7 @@ class _OffresPageState extends State<OffresPage> {
     return RefreshIndicator(
       color: CargoColors.go,
       onRefresh: _charger,
-      child: _offres.isEmpty
+      child: _visibles.isEmpty
           // Défilable pour pouvoir tirer vers le bas même sans offre.
           ? LayoutBuilder(
               builder: (context, c) => SingleChildScrollView(
@@ -210,17 +242,17 @@ class _OffresPageState extends State<OffresPage> {
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.only(bottom: margeBas),
-              itemCount: _offres.length,
+              itemCount: _visibles.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) => Builder(
                 builder: (carte) => OfferCard(
-                  trajet: _offres[i],
+                  trajet: _visibles[i],
                   onTap: () {
                     // L'aperçu jaillit du centre de l'offre touchée.
                     final box = carte.findRenderObject() as RenderBox?;
                     showApercuOffre(
                       context,
-                      _offres[i],
+                      _visibles[i],
                       origine: box?.localToGlobal(box.size.center(Offset.zero)),
                       afficherCarte: widget.afficherCarte,
                       chargerItineraire: widget.chargerItineraire,
