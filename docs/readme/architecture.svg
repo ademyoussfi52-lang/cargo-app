@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="t d"><title id="t">Architecture de CarGo</title><desc id="d">L'application Flutter appelle les Cloud Functions avec le jeton de connexion ; les fonctions lisent et écrivent dans MongoDB. Firebase Auth gère la connexion, Firebase Storage les photos des documents et Gmail l'e-mail du mot de passe oublié.</desc>
+<defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2FE07A"/></marker><marker id="fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4C8DFF"/></marker></defs>
+<rect width="1200" height="500" rx="28" fill="#070908"/>
+<rect x="40" y="40" width="330" height="240" rx="22" fill="#12171C" stroke="#2A3038"/>
+<rect x="64" y="66" width="10" height="10" rx="5" fill="#2FE07A"/>
+<text x="84" y="77" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" letter-spacing="2" fill="#2FE07A">FRONTEND</text>
+<text x="64" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" fill="#EEF3F0">App Flutter</text>
+<text x="64" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">écrans par module</text>
+<text x="64" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">backend.dart</text>
+<text x="64" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">Français · English · عربي</text>
+<rect x="435" y="40" width="330" height="240" rx="22" fill="#12171C" stroke="#2A3038"/>
+<rect x="459" y="66" width="10" height="10" rx="5" fill="#2FE07A"/>
+<text x="479" y="77" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" letter-spacing="2" fill="#2FE07A">BACKEND</text>
+<text x="459" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" fill="#EEF3F0">Cloud Functions</text>
+<text x="459" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">19 fonctions TypeScript</text>
+<text x="459" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">users · mot-de-passe</text>
+<text x="459" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">trajets · demandes</text>
+<text x="459" y="248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">avis · historique</text>
+<rect x="830" y="40" width="330" height="240" rx="22" fill="#12171C" stroke="#2A3038"/>
+<rect x="854" y="66" width="10" height="10" rx="5" fill="#2FE07A"/>
+<text x="874" y="77" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" letter-spacing="2" fill="#2FE07A">BASE DE DONNÉES</text>
+<text x="854" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" fill="#EEF3F0">MongoDB</text>
+<text x="854" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">utilisateurs · trajets</text>
+<text x="854" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">demandes · avis</text>
+<text x="854" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">notifications</text>
+<text x="854" y="248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#9AA6AF">documentsVerification</text>
+<path d="M378 150 H425" stroke="#2FE07A" stroke-width="3" marker-end="url(#f)"/><path d="M425 230 H378" stroke="#4C8DFF" stroke-width="3" marker-end="url(#fb)"/>
+<path d="M773 190 H820" stroke="#2FE07A" stroke-width="3" marker-end="url(#f)" marker-start="url(#f)"/>
+<text x="401" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" fill="#2FE07A" text-anchor="middle">appel</text><text x="401" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" fill="#4C8DFF" text-anchor="middle">JSON</text>
+<path d="M205 280 V332" stroke="#2A3038" stroke-width="3" stroke-dasharray="6 7"/>
+<rect x="40" y="338" width="330" height="112" rx="22" fill="none" stroke="#2A3038" stroke-dasharray="2 0"/>
+<text x="64" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700" fill="#EEF3F0">Firebase Auth</text><text x="64" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" fill="#9AA6AF">connexion + jeton</text>
+<path d="M600 280 V332" stroke="#2A3038" stroke-width="3" stroke-dasharray="6 7"/>
+<rect x="435" y="338" width="330" height="112" rx="22" fill="none" stroke="#2A3038" stroke-dasharray="2 0"/>
+<text x="459" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700" fill="#EEF3F0">Firebase Storage</text><text x="459" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" fill="#9AA6AF">photos CIN et permis</text>
+<path d="M995 280 V332" stroke="#2A3038" stroke-width="3" stroke-dasharray="6 7"/>
+<rect x="830" y="338" width="330" height="112" rx="22" fill="none" stroke="#2A3038" stroke-dasharray="2 0"/>
+<text x="854" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700" fill="#EEF3F0">Gmail</text><text x="854" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" fill="#9AA6AF">e-mail « mot de passe oublié »</text>
+</svg>
