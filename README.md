@@ -37,4 +37,3 @@ Interface des émulateurs : http://127.0.0.1:4000. Storage (photos CIN/permis) d
 - [docs/REPARTITION.md](docs/REPARTITION.md) — qui fait quoi, étape par étape
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — branches, commits, PR, synchronisation
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architecture et contrat des fonctions
-- [CLAUDE.md](CLAUDE.md) — règles suivies par Claude Code (skills, conventions)
