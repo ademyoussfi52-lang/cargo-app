@@ -41,7 +41,7 @@ class Trajet {
     conducteurNbAvis: ((j['conducteurNbAvis'] ?? 0) as num).toInt(),
     depart: Lieu.fromJson(Map<String, dynamic>.from(j['depart'] as Map)),
     arrivee: Lieu.fromJson(Map<String, dynamic>.from(j['arrivee'] as Map)),
-    dateHeure: DateTime.parse(j['dateHeure'] as String),
+    dateHeure: DateTime.parse(j['dateHeure'] as String).toLocal(),
     placesLibres: (j['placesLibres'] as num).toInt(),
     prixParPlace: (j['prixParPlace'] as num).toDouble(),
     statut: enumFromJson(StatutTrajet.values, j['statut'] as String),

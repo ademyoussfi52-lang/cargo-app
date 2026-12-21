@@ -5,6 +5,10 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../models/models.dart';
 
+/// Date envoyée au serveur, en UTC (« …Z ») : sans fuseau, un serveur réglé sur un autre
+/// fuseau que le téléphone enregistrerait une mauvaise heure.
+String dateServeur(DateTime d) => d.toUtc().toIso8601String();
+
 class Backend {
   Backend._();
   static final Backend instance = Backend._();
@@ -96,7 +100,7 @@ class Backend {
       (await _call('publierTrajet', {
             'depart': depart.toJson(),
             'arrivee': arrivee.toJson(),
-            'dateHeure': dateHeure.toIso8601String(),
+            'dateHeure': dateServeur(dateHeure),
             'places': places,
             'prix': prix,
           }) as Map)['id']
