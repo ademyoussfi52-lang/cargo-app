@@ -24,7 +24,7 @@ class Demande {
     trajetId: j['trajetId'] as String,
     passagerId: j['passagerId'] as String,
     passagerNom: (j['passagerNom'] ?? '') as String,
-    date: DateTime.parse(j['date'] as String),
+    date: DateTime.parse(j['date'] as String).toLocal(),
     statut: enumFromJson(StatutDemande.values, j['statut'] as String),
     modePaiement: enumFromJson(
       ModePaiement.values,

@@ -21,6 +21,6 @@ class Avis {
     trajetId: j['trajetId'] as String,
     note: (j['note'] as num).toInt(),
     commentaire: (j['commentaire'] ?? '') as String,
-    date: DateTime.parse(j['date'] as String),
+    date: DateTime.parse(j['date'] as String).toLocal(),
   );
 }
