@@ -15,5 +15,4 @@ if ($branche -ne "main") {
 }
 Push-Location app; flutter pub get | Out-Null; Pop-Location
 Push-Location functions; npm ci --silent; Pop-Location
-if (Get-Command graphify -ErrorAction SilentlyContinue) { graphify update . | Out-Null }
 Write-Host "Synchronisé sur origin/main (branche : $branche)" -ForegroundColor Green

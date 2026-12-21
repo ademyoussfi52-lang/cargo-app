@@ -10,7 +10,7 @@ main ──●────────●────────●────
 ```powershell
 .\scripts\sync.ps1                       # main à jour
 git switch -c feat/trajets/carte         # 1 branche = 1 tâche
-# ... coder avec Claude Code ...
+# ... coder ...
 git add -A; git commit -m "feat(trajets): ajouter la carte de sélection"
 git push -u origin feat/trajets/carte    # push tout de suite (sauvegarde + visibilité)
 ```
@@ -32,7 +32,6 @@ Portée = module : `auth`, `profil`, `trajets`, `demandes`, `avis`, `core`, `fun
 ## Conflits
 1. `git rebase origin/main` → résoudre les fichiers listés → `git add <fichier>` → `git rebase --continue`.
 2. Si le conflit touche un fichier partagé (`lib/core`, `lib/models`, `pubspec.yaml`), en parler à l'équipe avant de choisir.
-3. Demander à Claude Code : « aide-moi à résoudre ce conflit de rebase » (skill `git-workflow-and-versioning`).
 
 ## Ajouter une dépendance
 Petite PR séparée `chore(deps): ajouter <paquet>` modifiant seulement `pubspec.yaml` / `pubspec.lock`, mergée vite, puis sync de tous.

@@ -2,7 +2,6 @@
 .env
 .env.*
 *.local.json
-.claude/settings.local.json
 functions/.secret.local
 serviceAccount*.json
 google-services.json
@@ -24,6 +23,3 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 functions/.mongo-data/
-
-# graphify : graphe reconstruit par chacun (graphify update .)
-graphify-out/
